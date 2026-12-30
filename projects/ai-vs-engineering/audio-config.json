@@ -1,0 +1,32 @@
+{
+  "voiceover": "voiceover.wav",
+  "bgm": "bgm-dark",
+  "duration": 67.0,
+  "fadeOutSec": 0.7,
+  "sfx": [
+    { "t": 0.25, "type": "pop", "gain": 0.72 },
+    { "t": 5.65, "type": "riser", "gain": 0.65 },
+    { "t": 7.15, "type": "hit", "gain": 0.88 },
+    { "t": 7.22, "type": "error", "gain": 0.78 },
+    { "t": 14.50, "type": "whoosh", "gain": 0.75 },
+    { "t": 14.99, "type": "click", "gain": 0.62 },
+    { "t": 16.39, "type": "click", "gain": 0.62 },
+    { "t": 17.89, "type": "pop", "gain": 0.65 },
+    { "t": 20.10, "type": "whoosh", "gain": 0.74 },
+    { "t": 22.54, "type": "error", "gain": 0.78 },
+    { "t": 24.61, "type": "pop", "gain": 0.70 },
+    { "t": 27.06, "type": "error", "gain": 0.78 },
+    { "t": 29.60, "type": "whoosh", "gain": 0.75 },
+    { "t": 31.96, "type": "error", "gain": 0.82 },
+    { "t": 33.17, "type": "error", "gain": 0.82 },
+    { "t": 36.45, "type": "hit", "gain": 0.84 },
+    { "t": 38.70, "type": "whoosh", "gain": 0.82 },
+    { "t": 42.40, "type": "success", "gain": 0.78 },
+    { "t": 46.10, "type": "whoosh", "gain": 0.70 },
+    { "t": 46.46, "type": "pop", "gain": 0.72 },
+    { "t": 49.08, "type": "pop", "gain": 0.72 },
+    { "t": 56.22, "type": "success", "gain": 0.85 },
+    { "t": 60.00, "type": "whoosh", "gain": 0.76 },
+    { "t": 65.73, "type": "hit", "gain": 0.90 }
+  ]
+}

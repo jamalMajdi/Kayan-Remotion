@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Rendered outputs & visual inspection strips
+out/
+inspect/
+*.mp4
+
+# Environment & secrets
+.env
+.env*
+
+# Generated / temporary project audio (keep public/audio/ BGM+SFX & public/brand/)
+public/projects/*/master_mix.wav
+projects/*/voiceover.wav
+projects/*/.audio-tmp/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db

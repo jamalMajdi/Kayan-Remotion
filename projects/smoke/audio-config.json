@@ -1,0 +1,16 @@
+{
+  "duration": 6.0,
+  "bgm": "bgm-fast",
+  "voiceover": null,
+  "fadeOutSec": 0.45,
+  "sfx": [
+    { "t": 0.12, "type": "pop", "gain": 0.72 },
+    { "t": 0.88, "type": "whoosh", "gain": 0.65 },
+    { "t": 1.72, "type": "whoosh", "gain": 0.62 },
+    { "t": 2.55, "type": "whoosh", "gain": 0.62 },
+    { "t": 2.95, "type": "success", "gain": 0.78 },
+    { "t": 3.42, "type": "whoosh", "gain": 0.62 },
+    { "t": 4.25, "type": "whoosh", "gain": 0.65 },
+    { "t": 5.10, "type": "hit", "gain": 0.80 }
+  ]
+}

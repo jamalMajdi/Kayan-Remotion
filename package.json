@@ -1,0 +1,33 @@
+{
+  "name": "kayan-remotion",
+  "version": "1.0.0",
+  "description": "KAYAN Studio — Remotion v4 (React + TypeScript + Tailwind CSS) Video Production Studio",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio",
+    "studio": "remotion studio",
+    "build": "remotion bundle",
+    "produce": "node scripts/produce.mjs",
+    "probe:vo": "node scripts/probe-voiceover.mjs",
+    "build:audio": "node scripts/build-audio.mjs",
+    "render:benchmark": "remotion render BenchmarkInteractiveReel out/KAYAN-Benchmark-Remotion-9x16.mp4 --codec=h264 --pixel-format=yuv420p",
+    "still:benchmark": "remotion still BenchmarkInteractiveReel out/KAYAN-Benchmark-Remotion-9x16-cover.png --frame=152",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.552",
+    "@remotion/google-fonts": "4.0.552",
+    "@remotion/media-utils": "4.0.552",
+    "@remotion/tailwind-v4": "4.0.552",
+    "@remotion/transitions": "4.0.552",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.552",
+    "tailwindcss": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/web": "^0.0.166",
+    "typescript": "^5.8.2"
+  }
+}
