@@ -1,16 +1,34 @@
 import React from "react";
+import { Sparkles, type LucideIcon } from "lucide-react";
 import {
   interpolate,
   spring,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { KAYAN_COLORS, KAYAN_FONTS, KAYAN_SPRINGS } from "../brand/tokens";
+import {
+  COLOR_PHILOSOPHY,
+  KAYAN_COLORS,
+  KAYAN_FONTS,
+  KAYAN_SPRINGS,
+  resolveKineticPacing,
+  type CinemaTone,
+  type SafeCaptionPlacement,
+  type SafeZonePlatform,
+} from "../brand/tokens";
 import {
   SceneShell,
   StepBadgePill,
   type SceneTheme,
 } from "../components/SceneShell";
+import {
+  AnimatedIcon,
+  DeviceFrame,
+  MaskedText,
+  StudioSurface,
+  type DeviceFrameVariant,
+  type UnderlineStyle,
+} from "../components/cinema";
 
 export interface HookKineticProps {
   theme?: SceneTheme;
@@ -21,12 +39,36 @@ export interface HookKineticProps {
   accentWord?: string;
   subtext?: string;
   captionClearance?: boolean;
+  /** Optional top clearance in px when top captions are active */
+  topClearancePx?: number;
+  /** Optional Lucide icon for the opening badge (Zero-Emoji Policy) */
+  icon?: LucideIcon;
+  /** Tone for the opening AnimatedIcon */
+  iconTone?: CinemaTone;
+  /** Optional keyword inside `headline` to highlight with a live SVG underline */
+  underlinePhrase?: string;
+  /** Visual style for the live SVG underline */
+  underlineStyle?: UnderlineStyle;
+  /** Optional concise focal card rendered inside StudioSurface below headline */
+  surfaceContent?: React.ReactNode;
+  /** Optional DeviceFrame preview rendered cleanly below headline */
+  devicePreview?: {
+    variant: DeviceFrameVariant;
+    url?: string;
+    height?: number;
+    content: React.ReactNode;
+  };
+  /** Optional QA SafeZone overlay (false by default) */
+  showSafeZones?: boolean;
+  safeZonePlatform?: SafeZonePlatform;
+  captionPosition?: SafeCaptionPlacement;
 }
 
 /**
- * Template #1: HookKineticScene
- * High-impact opening hook with layered 3D Arabic typography, animated specular sheen,
- * glowing accent pill, and snappy progressive reveal.
+ * Template #1 (v2.0 Cinema Polish): HookKineticScene
+ * High-impact opening hook with MaskedText reveal, live SVG underline support,
+ * AnimatedIcon badge (zero emojis), optional StudioSurface / DeviceFrame focal card,
+ * and kinetic fast-entrance -> calm reading hold pacing.
  */
 export const HookKineticScene: React.FC<HookKineticProps> = ({
   theme = "dark",
@@ -37,67 +79,71 @@ export const HookKineticScene: React.FC<HookKineticProps> = ({
   accentWord,
   subtext,
   captionClearance = false,
+  topClearancePx = 0,
+  icon = Sparkles,
+  iconTone = "brand",
+  underlinePhrase,
+  underlineStyle = "curved",
+  surfaceContent,
+  devicePreview,
+  showSafeZones = false,
+  safeZonePlatform = "reels",
+  captionPosition,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const t = frame / fps;
+  const { fps } = useVideoConfig();
   const isLight = theme === "light";
+  const neutral = COLOR_PHILOSOPHY.neutral[theme];
+  const pacing = resolveKineticPacing(fps);
 
   const badgeSpring = spring({
     frame,
     fps,
-    config: KAYAN_SPRINGS.snappy,
+    config: KAYAN_SPRINGS.cinemaTight,
+    durationInFrames: pacing.fastEntrance,
   });
 
-  const titleDelay = Math.round(fps * 0.12);
-  const titleSpring = spring({
-    frame: Math.max(0, frame - titleDelay),
-    fps,
-    config: KAYAN_SPRINGS.bouncy,
-  });
-
-  const accentDelay = Math.round(fps * 0.3);
+  const titleDelay = Math.max(2, Math.round(pacing.fastEntrance * 0.35));
+  const accentDelay = titleDelay + Math.round(pacing.fastEntrance * 0.9);
   const accentSpring = spring({
     frame: Math.max(0, frame - accentDelay),
     fps,
-    config: KAYAN_SPRINGS.bouncy,
+    config: KAYAN_SPRINGS.cinemaTight,
+    durationInFrames: pacing.fastEntrance,
   });
 
-  const subDelay = Math.round(fps * 0.52);
+  const subDelay = accentDelay + Math.round(pacing.fastEntrance * 0.75);
   const subSpring = spring({
     frame: Math.max(0, frame - subDelay),
     fps,
-    config: KAYAN_SPRINGS.smooth,
+    config: KAYAN_SPRINGS.cinemaGentle,
   });
 
-  const camScale = interpolate(frame, [0, durationInFrames], [1.0, 1.035], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  // Periodic specular sheen across the highlight pill
-  const sheenCycle = ((t - 0.35) % 1.8 + 1.8) % 1.8;
-  const sheenX = interpolate(sheenCycle, [0, 0.72], [-140, 220], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const lines = String(headline).split("\n");
+  const previewDelay = subDelay + Math.round(pacing.fastEntrance * 0.5);
+  const effectiveCaptionPos: SafeCaptionPlacement =
+    captionPosition ?? (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
 
   return (
-    <SceneShell theme={theme} accentHex={KAYAN_COLORS.purple}>
+    <SceneShell
+      theme={theme}
+      accentHex={COLOR_PHILOSOPHY.accent.brand}
+      cameraPreset="cinema"
+      showSafeZones={showSafeZones}
+      safeZonePlatform={safeZonePlatform}
+      captionPosition={effectiveCaptionPos}
+    >
       <div
-        className="flex w-full flex-col items-center justify-center gap-8 text-center"
+        className="flex w-full flex-col items-center justify-center gap-7 text-center"
         style={{
+          paddingTop: topClearancePx > 0 ? topClearancePx : undefined,
           paddingBottom: captionClearance ? 140 : 0,
-          transform: `scale(${camScale.toFixed(4)})`,
         }}
       >
         {stepBadge && (
           <div
             style={{
-              opacity: Math.min(1, frame / 8),
-              transform: `translate3d(0, ${((1 - badgeSpring) * -28).toFixed(1)}px, 0)`,
+              opacity: Math.min(1, frame / Math.max(3, Math.round(pacing.fastEntrance * 0.6))),
+              transform: `translate3d(0, ${((1 - badgeSpring) * -20).toFixed(1)}px, 0)`,
             }}
           >
             <StepBadgePill
@@ -108,128 +154,143 @@ export const HookKineticScene: React.FC<HookKineticProps> = ({
           </div>
         )}
 
-        {/* Glowing Highlight Badge */}
+        {/* Minimalist Glass Badge + AnimatedIcon (Zero Emojis) */}
         {badgeText && (
-          <div
-            className="relative inline-flex items-center gap-3 overflow-hidden rounded-full px-8 py-3"
-            style={{
-              opacity: Math.min(1, frame / 10),
-              transform: `scale(${(0.84 + 0.16 * badgeSpring).toFixed(4)})`,
-              background: isLight
-                ? "#FFFFFF"
-                : "linear-gradient(135deg, rgba(108,58,237,0.24) 0%, rgba(225,75,34,0.20) 100%)",
-              border: isLight
-                ? "2px solid rgba(108, 58, 237, 0.38)"
-                : "2px solid rgba(157, 107, 255, 0.62)",
-              boxShadow: isLight
-                ? "0 14px 36px rgba(108, 58, 237, 0.14)"
-                : "0 16px 44px rgba(108, 58, 237, 0.36)",
-            }}
+          <StudioSurface
+            theme={theme}
+            accent="brand"
+            animateEntrance
+            delayFrames={0}
+            durationFrames={pacing.fastEntrance}
+            radius={9999}
+            padding="10px 26px"
+            elevation="sm"
+            sheen
           >
-            <span
-              className="inline-block h-3.5 w-3.5 rounded-full"
-              style={{
-                background: KAYAN_COLORS.orange,
-                boxShadow: `0 0 16px ${KAYAN_COLORS.orangeHi}`,
-              }}
-            />
-            <span
-              style={{
-                fontFamily: KAYAN_FONTS.display,
-                fontSize: 34,
-                fontWeight: 900,
-                color: isLight ? KAYAN_COLORS.purple : "#FFFFFF",
-              }}
-            >
-              {badgeText}
-            </span>
-            <span
-              className="pointer-events-none absolute inset-y-0 w-24"
-              style={{
-                background:
-                  "linear-gradient(108deg, transparent, rgba(255,255,255,0.45), transparent)",
-                transform: `translateX(${sheenX}%) skewX(-18deg)`,
-              }}
-            />
-          </div>
+            <div className="inline-flex items-center gap-3.5">
+              <AnimatedIcon
+                icon={icon}
+                tone={iconTone}
+                theme={theme}
+                size={28}
+                capsule={false}
+                glow={false}
+                pulse={false}
+                sheen={false}
+                startFrame={0}
+                durationFrames={pacing.fastEntrance}
+              />
+              <span
+                style={{
+                  fontFamily: KAYAN_FONTS.display,
+                  fontSize: 32,
+                  fontWeight: 800,
+                  color: isLight ? KAYAN_COLORS.purple : neutral.ink,
+                }}
+              >
+                {badgeText}
+              </span>
+            </div>
+          </StudioSurface>
         )}
 
-        {/* Layered 3D Headline */}
-        <h1
-          className="m-0 flex flex-col items-center gap-3"
+        {/* MaskedText Focal Headline (Arabic-safe RTL + optional live SVG underline) */}
+        <MaskedText
+          as="h1"
+          text={headline}
+          theme={theme}
+          fontSize={devicePreview || surfaceContent ? 82 : 100}
+          fontWeight={900}
+          lineHeight={1.32}
+          delayFrames={titleDelay}
+          durationFrames={pacing.fastEntrance}
+          underlinePhrase={underlinePhrase}
+          underlineStyle={underlineStyle}
+          underlineColor={COLOR_PHILOSOPHY.accent.brand}
           style={{
-            fontFamily: KAYAN_FONTS.display,
-            fontSize: 106,
-            fontWeight: 900,
-            lineHeight: 1.32,
-            color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
-            opacity: interpolate(frame, [titleDelay, titleDelay + 10], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            }),
-            transform: `translate3d(0, ${((1 - titleSpring) * 48).toFixed(1)}px, 0) scale(${(0.9 + 0.1 * titleSpring).toFixed(4)})`,
             textShadow: isLight
-              ? "0 3px 0 rgba(15,23,42,0.12), 0 14px 30px rgba(15,23,42,0.10)"
-              : "0 2px 0 #312E81, 0 5px 0 #1E1B4B, 0 9px 0 #0F172A, 0 22px 54px rgba(0,0,0,0.85)",
+              ? "0 2px 0 rgba(15,23,42,0.08), 0 12px 26px rgba(15,23,42,0.08)"
+              : "0 2px 0 rgba(49,46,129,0.7), 0 18px 46px rgba(0,0,0,0.72)",
           }}
-        >
-          {lines.map((ln, idx) => (
-            <span key={idx}>{ln}</span>
-          ))}
-        </h1>
+        />
 
-        {/* Optional High-Impact Accent Pill Word */}
+        {/* Restrained 15% Accent Focal Pill */}
         {accentWord && (
           <div
-            className="relative overflow-hidden rounded-[26px] px-11 py-3.5 text-white"
+            className="relative overflow-hidden rounded-[24px] px-10 py-3.5 text-white"
             style={{
               opacity: interpolate(
                 frame,
-                [accentDelay, accentDelay + 10],
+                [accentDelay, accentDelay + Math.max(4, Math.round(pacing.fastEntrance * 0.6))],
                 [0, 1],
                 { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
               ),
-              transform: `scale(${((0.76 + 0.24 * accentSpring) * (1 + Math.sin(t * 3.4) * 0.015)).toFixed(4)})`,
+              transform: `translate3d(0, ${((1 - accentSpring) * 18).toFixed(1)}px, 0) scale(${(0.9 + 0.1 * accentSpring).toFixed(4)})`,
               background: `linear-gradient(135deg, ${KAYAN_COLORS.purple} 0%, ${KAYAN_COLORS.orange} 100%)`,
               boxShadow:
-                "0 24px 62px rgba(108, 58, 237, 0.45), 0 0 0 2px rgba(255,255,255,0.22)",
+                "0 20px 50px rgba(108, 58, 237, 0.38), inset 0 1px 0 rgba(255,255,255,0.28)",
               fontFamily: KAYAN_FONTS.display,
-              fontSize: 82,
+              fontSize: devicePreview || surfaceContent ? 66 : 78,
               fontWeight: 900,
-              lineHeight: 1.24,
+              lineHeight: 1.26,
             }}
           >
-            <span className="relative z-10">{accentWord}</span>
-            <span
-              className="pointer-events-none absolute inset-y-0 w-28"
-              style={{
-                background:
-                  "linear-gradient(108deg, transparent, rgba(255,255,255,0.40), transparent)",
-                transform: `translateX(${sheenX}%) skewX(-18deg)`,
-              }}
-            />
+            {accentWord}
           </div>
         )}
 
-        {/* Progressive Subtext */}
+        {/* Calm Subtext */}
         {subtext && (
           <p
             className="m-0 max-w-[820px]"
             style={{
               fontFamily: KAYAN_FONTS.display,
-              fontSize: 44,
+              fontSize: 40,
               fontWeight: 700,
               lineHeight: 1.44,
-              color: isLight ? KAYAN_COLORS.lightMuted : KAYAN_COLORS.muted,
-              opacity: interpolate(frame, [subDelay, subDelay + 12], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              }),
-              transform: `translate3d(0, ${((1 - subSpring) * 24).toFixed(1)}px, 0)`,
+              color: neutral.inkSecondary,
+              opacity: interpolate(
+                frame,
+                [subDelay, subDelay + Math.max(5, pacing.fastEntrance)],
+                [0, 1],
+                { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+              ),
+              transform: `translate3d(0, ${((1 - subSpring) * 18).toFixed(1)}px, 0)`,
             }}
           >
             {subtext}
           </p>
+        )}
+
+        {/* Optional StudioSurface Focal Content */}
+        {surfaceContent && (
+          <StudioSurface
+            theme={theme}
+            accent="none"
+            animateEntrance
+            delayFrames={previewDelay}
+            durationFrames={pacing.fastEntrance}
+            style={{ width: "100%", marginTop: 8 }}
+          >
+            {surfaceContent}
+          </StudioSurface>
+        )}
+
+        {/* Optional DeviceFrame Preview */}
+        {devicePreview && (
+          <div className="mt-2 flex w-full justify-center">
+            <DeviceFrame
+              variant={devicePreview.variant}
+              theme={theme}
+              url={devicePreview.url}
+              height={devicePreview.height ?? (devicePreview.variant === "phone" ? 560 : 420)}
+              width={devicePreview.variant === "phone" ? 360 : 820}
+              enterDelayFrames={previewDelay}
+              enterDurationFrames={pacing.fastEntrance}
+            >
+              {devicePreview.content}
+            </DeviceFrame>
+          </div>
         )}
       </div>
     </SceneShell>

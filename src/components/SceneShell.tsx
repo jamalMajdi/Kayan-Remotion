@@ -1,121 +1,186 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { KAYAN_COLORS, KAYAN_FONTS } from "../brand/tokens";
+import {
+  COLOR_PHILOSOPHY,
+  KAYAN_CANVAS,
+  KAYAN_COLORS,
+  KAYAN_FONTS,
+  STUDIO_BORDERS,
+  STUDIO_SHADOWS,
+  STUDIO_SURFACES,
+  type CameraPresetName,
+  type SafeCaptionPlacement,
+  type SafeZonePlatform,
+} from "../brand/tokens";
+import { CinematicCamera, SafeZoneOverlay } from "./cinema";
 import { LightContrastFrame } from "./LightContrastFrame";
 
 export type SceneTheme = "dark" | "light";
 
-interface SceneShellProps {
+export interface SceneShellProps {
   theme?: SceneTheme;
   accentHex?: string;
   children: React.ReactNode;
+  /** Camera motion preset (default "subtle" for crisp, non-distracting motion) */
+  cameraPreset?: CameraPresetName;
+  /** Disable inner CinematicCamera when wrapped by an outer camera (prevents duplicate zoom/grain) */
+  disableCamera?: boolean;
+  /** Independently toggle camera zoom */
+  enableCameraZoom?: boolean;
+  /** Independently toggle deterministic noise2D ambient lighting */
+  enableAmbientLight?: boolean;
+  /** Independently toggle ultra-subtle film grain */
+  enableFilmGrain?: boolean;
+  /** Optional QA SafeZone overlay (strictly false by default) */
+  showSafeZones?: boolean;
+  safeZonePlatform?: SafeZonePlatform;
+  captionPosition?: SafeCaptionPlacement;
 }
 
 /**
- * Unified Dark/Light Studio Canvas shared across all KAYAN Remotion templates.
- * - `theme="light"` delegates cleanly to `LightContrastFrame` (#F8FAFC + top/bottom ribbons).
- * - `theme="dark"` renders animated ambient KAYAN lighting, diagonal 45° accents, and subtle grid.
+ * KAYAN Cinema v2.0 — SceneShell
+ * Unified Dark/Light Studio Canvas shared across all KAYAN Remotion templates:
+ * - `theme="light"` delegates cleanly to `LightContrastFrame` without duplicating camera/grain layers.
+ * - `theme="dark"` wraps a calm 85% neutral obsidian canvas inside `CinematicCamera`
+ *   with deterministic noise2D ambient glow, architectural hairline grid, and subtle film grain.
  */
 export const SceneShell: React.FC<SceneShellProps> = ({
   theme = "dark",
-  accentHex = KAYAN_COLORS.purple,
+  accentHex = COLOR_PHILOSOPHY.accent.brand,
   children,
+  cameraPreset = "subtle",
+  disableCamera = false,
+  enableCameraZoom = true,
+  enableAmbientLight = true,
+  enableFilmGrain = true,
+  showSafeZones = false,
+  safeZonePlatform = "reels",
+  captionPosition = "top",
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const t = frame / fps;
 
   if (theme === "light") {
-    return <LightContrastFrame>{children}</LightContrastFrame>;
+    return (
+      <LightContrastFrame
+        accentHex={accentHex}
+        cameraPreset={cameraPreset}
+        disableCamera={disableCamera}
+        enableCameraZoom={enableCameraZoom}
+        enableAmbientLight={enableAmbientLight}
+        enableFilmGrain={enableFilmGrain}
+        showSafeZones={showSafeZones}
+        safeZonePlatform={safeZonePlatform}
+        captionPosition={captionPosition}
+      >
+        {children}
+      </LightContrastFrame>
+    );
   }
 
-  return (
+  const neutral = COLOR_PHILOSOPHY.neutral.dark;
+  const isPortraitRef =
+    width === KAYAN_CANVAS.width && height === KAYAN_CANVAS.height;
+  const safeTop = isPortraitRef ? KAYAN_CANVAS.safeTop : Math.round(height * 0.08);
+  const safeBottom = isPortraitRef
+    ? KAYAN_CANVAS.safeBottom
+    : Math.round(height * 0.12);
+  const safeX = isPortraitRef ? KAYAN_CANVAS.safeX : Math.round(width * 0.06);
+  const usableW = Math.max(0, width - safeX * 2);
+  const usableH = Math.max(0, height - safeTop - safeBottom);
+
+  const stageContent = (
     <AbsoluteFill
       dir="rtl"
       style={{
-        backgroundColor: KAYAN_COLORS.void,
-        color: KAYAN_COLORS.white,
+        backgroundColor: disableCamera ? neutral.canvas : "transparent",
+        color: neutral.ink,
         overflow: "hidden",
       }}
     >
-      {/* Animated Ambient Studio Glows */}
+      {/* Restrained Signature 45° KAYAN Diagonal Light Streaks (subtle 15% accent) */}
       <div
-        className="pointer-events-none absolute rounded-full"
-        style={{
-          left: -170 + Math.sin(t * 0.75) * 48,
-          top: -110 + Math.cos(t * 0.65) * 38,
-          width: 760,
-          height: 760,
-          background: `radial-gradient(circle, ${accentHex}55 0%, transparent 68%)`,
-          filter: "blur(64px)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute rounded-full"
-        style={{
-          right: -160 + Math.cos(t * 0.8) * 44,
-          bottom: -100 + Math.sin(t * 0.6) * 40,
-          width: 720,
-          height: 720,
-          background:
-            "radial-gradient(circle, rgba(225,75,34,0.28) 0%, transparent 68%)",
-          filter: "blur(64px)",
-        }}
-      />
-
-      {/* Signature 45° KAYAN Diagonal Light Streaks */}
-      <div
+        aria-hidden="true"
         className="pointer-events-none absolute"
         style={{
-          top: -110,
-          left: -240,
-          width: 900,
-          height: 100,
+          top: -120,
+          left: -250,
+          width: 860,
+          height: 84,
           background:
-            "linear-gradient(90deg, transparent, rgba(108,58,237,0.28), rgba(157,107,255,0.42), transparent)",
-          transform: `translate3d(${(Math.sin(t * 0.65) * 24).toFixed(1)}px, ${(Math.sin(t * 0.65) * 24).toFixed(1)}px, 0) rotate(-38deg)`,
+            "linear-gradient(90deg, transparent, rgba(108,58,237,0.18), rgba(157,107,255,0.28), transparent)",
+          transform: `translate3d(${(Math.sin(t * 0.55) * 18).toFixed(1)}px, ${(Math.sin(t * 0.55) * 18).toFixed(1)}px, 0) rotate(-38deg)`,
           filter: "blur(10px)",
         }}
       />
       <div
+        aria-hidden="true"
         className="pointer-events-none absolute"
         style={{
-          bottom: -100,
-          right: -230,
-          width: 900,
-          height: 100,
+          bottom: -110,
+          right: -240,
+          width: 860,
+          height: 84,
           background:
-            "linear-gradient(90deg, transparent, rgba(225,75,34,0.30), rgba(255,120,56,0.42), transparent)",
-          transform: `translate3d(${(-Math.cos(t * 0.6) * 22).toFixed(1)}px, ${(-Math.cos(t * 0.6) * 22).toFixed(1)}px, 0) rotate(-38deg)`,
+            "linear-gradient(90deg, transparent, rgba(225,75,34,0.18), rgba(255,120,56,0.26), transparent)",
+          transform: `translate3d(${(-Math.cos(t * 0.5) * 16).toFixed(1)}px, ${(-Math.cos(t * 0.5) * 16).toFixed(1)}px, 0) rotate(-38deg)`,
           filter: "blur(10px)",
         }}
       />
 
-      {/* Subtle Architectural Grid */}
+      {/* Subtle Architectural Hairline Grid */}
       <div
+        aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
+            "linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)",
           backgroundSize: "72px 72px",
           maskImage:
             "radial-gradient(ellipse 80% 72% at 50% 48%, black 25%, transparent 100%)",
         }}
       />
 
-      {/* Safe Zone Content Container (900 x 1440) */}
+      {/* Safe Zone Content Container */}
       <div
         className="relative z-10 flex flex-col items-center justify-center"
         style={{
           position: "absolute",
-          top: 140,
-          left: 90,
-          width: 900,
-          height: 1440,
+          top: safeTop,
+          left: safeX,
+          width: usableW,
+          height: usableH,
         }}
       >
         {children}
       </div>
+    </AbsoluteFill>
+  );
+
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      {disableCamera ? (
+        stageContent
+      ) : (
+        <CinematicCamera
+          theme="dark"
+          preset={cameraPreset}
+          enableZoom={enableCameraZoom}
+          enableAmbientLight={enableAmbientLight}
+          ambientAccentHex={accentHex}
+          ambientSecondaryHex={COLOR_PHILOSOPHY.accent.cta}
+          enableFilmGrain={enableFilmGrain}
+          seed="kayan-dark-shell"
+        >
+          {stageContent}
+        </CinematicCamera>
+      )}
+      <SafeZoneOverlay
+        showSafeZones={showSafeZones}
+        platform={safeZonePlatform}
+        captionPosition={captionPosition}
+      />
     </AbsoluteFill>
   );
 };
@@ -133,29 +198,29 @@ export const StepBadgePill: React.FC<StepBadgePillProps> = ({
 }) => {
   if (!stepBadge) return null;
   const isLight = theme === "light";
+  const surf = STUDIO_SURFACES[theme];
+  const shadows = STUDIO_SHADOWS[theme];
 
   return (
     <div
       dir="rtl"
       className="inline-flex items-center gap-3.5 rounded-full py-2 pl-3.5 pr-6"
       style={{
-        background: isLight ? "#FFFFFF" : "rgba(15, 20, 25, 0.90)",
-        border: isLight
-          ? "2px solid rgba(108, 58, 237, 0.36)"
-          : "2px solid rgba(157, 107, 255, 0.62)",
-        boxShadow: isLight
-          ? "0 10px 28px rgba(15, 23, 42, 0.08)"
-          : "0 12px 32px rgba(108, 58, 237, 0.34)",
+        background: isLight
+          ? COLOR_PHILOSOPHY.neutral.light.surfaceElevated
+          : COLOR_PHILOSOPHY.neutral.dark.surfaceElevated,
+        border: `${STUDIO_BORDERS.width.standard}px solid ${surf.border}`,
+        boxShadow: shadows.sm,
       }}
     >
       <span
         dir="ltr"
-        className="inline-flex h-[50px] min-w-[72px] items-center justify-center rounded-full px-3.5 text-white"
+        className="inline-flex h-[46px] min-w-[68px] items-center justify-center rounded-full px-3.5 text-white"
         style={{
           background: `linear-gradient(135deg, ${KAYAN_COLORS.purple} 0%, ${KAYAN_COLORS.orange} 100%)`,
-          boxShadow: "0 0 24px rgba(225, 75, 34, 0.48)",
+          boxShadow: "0 6px 20px rgba(108, 58, 237, 0.34)",
           fontFamily: KAYAN_FONTS.mono,
-          fontSize: 32,
+          fontSize: 28,
           fontWeight: 900,
         }}
       >
@@ -164,9 +229,11 @@ export const StepBadgePill: React.FC<StepBadgePillProps> = ({
       <span
         style={{
           fontFamily: KAYAN_FONTS.display,
-          fontSize: 32,
-          fontWeight: 900,
-          color: isLight ? KAYAN_COLORS.lightInk : "rgba(255,255,255,0.92)",
+          fontSize: 30,
+          fontWeight: 800,
+          color: isLight
+            ? COLOR_PHILOSOPHY.neutral.light.ink
+            : COLOR_PHILOSOPHY.neutral.dark.ink,
         }}
       >
         {stepLabel}

@@ -1,10 +1,27 @@
-# KAYAN Remotion System — دستور استوديو كيان الرسمي (`v1.0 Production Lock`)
+# KAYAN Remotion System — دستور استوديو كيان الرسمي (`v2.0 Cinema Polish`)
 
-الدليل الإلزامي المعتمد لإنتاج جميع فيديوهات فريق **كيان (`KAYAN.DEV`)** داخل **`d:\V\kayan-remotion\`** باستخدام **Remotion v4 (React + TypeScript + Tailwind CSS v4)**.
+الدليل الإلزامي المعتمد لأي وكيل أو مطوّر يعمل على إنتاج فيديوهات فريق **كيان (`KAYAN.DEV`)** داخل **`D:\V\kayan-remotion\`** باستخدام **Remotion v4 (React + TypeScript + Tailwind CSS v4)** مع توافق كامل مع الرندر السحابي على **Linux CPU** (بدون Three.js أو WebGL أو اعتماد على GPU).
 
 ---
 
-## 1. أوامر الإنتاج الموحّدة (`CLI`)
+## 1. القواعد الإلزامية الاثنتا عشرة (`v2.0 Cinema Constitution`)
+
+1. **Zero-Emoji Policy:** يُمنع منعاً باتاً استخدام الإيموجي النصي داخل محتوى الفيديو والعناوين والكابشن. تُستبدل جميع الرموز بأيقونات SVG موحّدة عبر `AnimatedIcon` (`lucide-react` أو مسارات SVG مخصصة).
+2. **One Focal Point Per Beat:** بؤرة تركيز بصرية واحدة لكل ضربة إيقاعية أو جملة منطوقة؛ يُمنع تزاحم العناصر المتنافسة في نفس اللحظة.
+3. **Kinetic Pacing:** دخول سريع وحاسم (`8–11` إطاراً عند `30fps`، قابلة للتحجيم تلقائياً مع أي `FPS`) متبوعاً بوقفة قراءة كافية لا تقل عن **`45` إطاراً** (`1.5s`).
+4. **Breathing Pause:** وقفة تنفّس هادئة (`15` إطاراً مرجعياً عند `30fps` / `0.5s`) قبل الجمل المحورية والتحولات البصرية الحاسمة.
+5. **85/15 Color Philosophy:** `85%` من المساحة ألوان محايدة وهادئة (`COLOR_PHILOSOPHY.neutral`)، و`15%` فقط لألوان العلامة التجارية (`#6C3AED` / `#E14B22`) مخصّصة للأحداث الجوهرية وCTA ونقاط التركيز.
+6. **Safe Zones إلزامية:** الالتزام الصارم بحدود `SAFE_ZONES` حسب أبعاد الفيديو والمنصة (مرجعية `1080×1920`: أعلى `12%`، أسفل `22%`، يمين `15%`، يسار `5%`) مع فصل مناطق واجهة المنصة عن منطقة الكابشن وعن منطقة المحتوى الصافي عبر `computeSafeZones()`.
+7. **Caption Safety:** عند استخدام الكابشن العلوي (`position="top"` عند `top: 220px`)، تكون قيمة الخلوص العلوي المرجعية لمحتوى المشاهد **`360px`** لفيديو `1080×1920` (تُقاس نسبياً لأي دقة أخرى عبر `captionZone.recommendedContentPaddingTop`).
+8. **Arabic Typography Integrity:** الحفاظ الكامل على اتصال الحروف العربية والتشكيل والترقيم واتجاه `dir="rtl"` مع دعم النصوص المختلطة (عربي/إنجليزي). يُمنع تقسيم الحروف العربية إلى عقد منفصلة، ويُستخدم `MaskedText` أو `word.slice(0, charCount)` مع هوامش رأسية آمنة داخل الـ Mask لمنع قصّ التشكيل.
+9. **Deterministic Rendering:** كل حركة قابلة لإعادة الإنتاج بنسبة 100% من `useCurrentFrame()` و`useVideoConfig().fps`. يُمنع تماماً استخدام `setTimeout` أو `requestAnimationFrame` أو CSS `@keyframes` المعتمدة على الزمن الحقيقي.
+10. **Reusable Components:** استخدام مكونات النظام السينمائي (`src/components/cinema/`) وثوابت `src/brand/tokens.ts` بدلاً من إعادة بناء الظلال والألوان والمؤثرات بأرقام عشوائية داخل المشاهد أو القوالب.
+11. **Performance First (Linux CPU-Safe):** الأولوية لجودة بصرية سينمائية بأقل تكلفة رندر ممكنة؛ يُمنع تطبيق فلاتر ثقيلة أو Blur دائم على كامل إطار الفيديو، ويُحصر الـ Blur الاتجاهي في نافذة الانتقال فقط (`SmartWhipTransition`).
+12. **No Unverified APIs:** يُمنع افتراض أو استخدام أي API أو حزمة قبل التحقق الفعلي من وجودها وتوافقها في الإصدار المثبت داخل `node_modules`.
+
+---
+
+## 2. أوامر الإنتاج الموحّدة (`CLI`)
 
 | المهمة | الأمر |
 | --- | --- |
@@ -16,25 +33,56 @@
 | **تحديث صوتي سريع في ثانيتين (`0` إعادة رندر)** | `npm run produce -- <CompositionId> --slug <slug> --audio-only` |
 | فحص بصري فقط (8 إطارات شاملة قبل الأخير) | `npm run produce -- <CompositionId> --slug <slug> --inspect` |
 
-> **قاعدة توحيد الإصدارات:** جميع حزم `remotion` و`@remotion/*` مثبّتة برقم إصدار موحّد (`4.0.552`) بدون `^` أو `~`.
+> **قاعدة توحيد الإصدارات (`Version Lock`):** جميع حزم `remotion` و`@remotion/*` (`cli`, `google-fonts`, `media-utils`, `noise`, `paths`, `tailwind-v4`, `transitions`) مثبّتة برقم إصدار موحّد **`4.0.552`** بدون `^` أو `~`. الأيقونات تعتمد على `lucide-react`.
 
 ---
 
-## 2. معدلات الإطارات وقواعد المدة (`Production Lock`)
+## 3. معدلات الإطارات وقواعد المدة (`Production Lock`)
 
 1. **معدل الإطارات (`FPS`):**
-   - **`30 FPS`** للفيديوهات التعليمية والتسويقية الطويلة بالتعليق الصوتي (`35s – 60s` — قاعدة `80%` قيمة / `20%` تسويق) لتسريع الرندر بمقدار الضعف مع سلاسة كاملة.
+   - **`30 FPS`** للفيديوهات التعليمية والتسويقية بالتعليق الصوتي (`35s – 60s+` — قاعدة `80%` قيمة / `20%` تسويق).
    - **`60 FPS`** للريلز التفاعلية القصيرة عالية الحركية (`8s – 15s` مثل `BenchmarkInteractiveReel`).
-2. **الذيل الصامت النهائي (`Trailing Silence Cap`):** **`0.8s – 1.0s`** فقط بعد آخر كلمة منطوقة لمنع أي برود في النهاية.
+   - تُستخدم دوال `resolveKineticPacing(fps)` و`scaleFramesFrom30()` و`secToFrames()` من `src/brand/tokens.ts` لضمان تطابق الإيقاع عند أي `FPS`.
+2. **الذيل الصامت النهائي (`Trailing Silence Cap`):** **`0.8s – 1.0s`** فقط بعد آخر كلمة منطوقة.
 3. **مدة مشهد الخاتمة (`OutroBrandScene`):** **`5s – 7s` كحد أقصى** في الفيديوهات الطويلة (و`2s – 3s` في الريلز الخاطفة).
 4. **معادلة `TransitionSeries` الصارمة (صفر إطارات سوداء):**
    $$\text{TotalFrames} = \sum \text{SceneDurations} - \sum \text{TransitionDurations}$$
-5. **المنطقة الآمنة (`1080 × 1920` — `9:16`):**
-   - الهامش العلوي `140px`، السفلي `340px`، الجانبان `90px` يميناً ويساراً (العرض الصافي `900px`، الارتفاع الصافي `1440px`).
+5. **المناطق الآمنة المرجعية (`1080 × 1920` — `9:16`):**
+   - واجهة المنصة (`SAFE_ZONES.reels`): أعلى `12%` · أسفل `22%` · يمين `15%` · يسار `5%`.
+   - خلوص الكابشن العلوي: `360px` من أعلى الإطار عند استخدام `WordByWordCaption` بوضع `position="top"`.
 
 ---
 
-## 3. هندسة الصوت الموحدة (`scripts/build-audio.mjs`)
+## 4. نظام التصميم المركزي (`src/brand/tokens.ts` — v2.0)
+
+| المجموعة | الغرض |
+| --- | --- |
+| `KINETIC_PACING` + `resolveKineticPacing(fps)` | ثوابت الإيقاع (`fastEntrance`: 8–11f، `readingHold`: >=45f، `breathingPause`: 15f، `transition`: 6–8f عند 30fps) قابلة للتحجيم لأي `FPS` |
+| `COLOR_PHILOSOPHY` + `TONE_PALETTES` | فلسفة `85%` محايد / `15%` تمييز + خرائط ألوان `brand` / `danger` / `success` / `neutral` لوضعي `dark` و`light` |
+| `SAFE_ZONES` + `computeSafeZones()` | حساب مناطق واجهة المنصة (`platformUi`) ومنطقة الكابشن (`captionZone`) ومنطقة المحتوى الصافي (`contentZone`) لأي دقة أو منصة |
+| `STUDIO_SURFACES` / `STUDIO_SHADOWS` / `STUDIO_BORDERS` | بطاقات زجاجية متوازنة، حافة علوية عاكسة، ظلال متعددة الطبقات، وزوايا موحّدة |
+| `AMBIENT_LIGHTING` / `FILM_GRAIN` / `CAMERA_PRESETS` | إعدادات الإضاءة العضوية بـ Noise حتمي، حبيبات الفيلم الخفيفة، وتقريب/منظور الكاميرا (`1.0 → 1.04`) |
+| `ICON_SIZES` / `MOTION_EASING` / `MOTION_INTENSITY` | أحجام الأيقونات (`xs`..`xl`)، منحنيات `Easing` الموحّدة، ومعاملات شدة الحركة (`subtle` / `balanced` / `energetic`) |
+
+---
+
+## 5. مكتبة المكونات السينمائية (`src/components/cinema/`)
+
+تُستورد جميعها من `src/components/cinema`:
+
+| # | المكوّن | المسار | الوظيفة الأساسية |
+| --- | --- | --- | --- |
+| 1 | `AnimatedIcon` | `src/components/cinema/AnimatedIcon.tsx` | أيقونات `lucide-react` أو SVG مخصصة بدلاً من الإيموجي، مع كبسولة زجاجية، رسم مسار بـ `@remotion/paths` (`evolvePath`)، ونبض/لمعان هادئ |
+| 2 | `CinematicCamera` | `src/components/cinema/CinematicCamera.tsx` | تقريب سينمائي مضبوط (`1.0 → 1.04`)، منظور CSS خفيف، إضاءة محيطية حتمية عبر `@remotion/noise` (`noise2D`)، وFilm Grain خفيف قابل لتعطيل كل طبقة مستقلة |
+| 3 | `StudioSurface` | `src/components/cinema/StudioSurface.tsx` | بطاقات زجاجية نظيفة بحافة علوية عاكسة وظلال متعددة الطبقات ولمعان `Sheen` بطيء يظهر بعد استقرار البطاقة (`dark` / `light`) |
+| 4 | `MaskedText` | `src/components/cinema/MaskedText.tsx` | ظهور نصي من الأسفل للأعلى بـ Overflow Mask مع حماية كاملة للتشكيل واتصال الحروف العربية + رسم خط سفلي حي بـ `@remotion/paths` |
+| 5 | `DeviceFrame` | `src/components/cinema/DeviceFrame.tsx` | إطار احترافي للهاتف (`phone`) والمتصفح (`browser`) بمنظور 3D خفيف ودخول/خروج متزامن مع المشهد |
+| 6 | `SafeZoneOverlay` | `src/components/cinema/SafeZoneOverlay.tsx` | طبقة فحص بصري للمناطق الآمنة والكابشن (`showSafeZones={false}` افتراضياً حتى لا تظهر في الرندر النهائي) |
+| 7 | `SmartWhipTransition` + `smartWhip()` | `src/components/cinema/SmartWhipTransition.tsx` | انتقال خاطف (`directional-wipe` / `zoom-through`) بمدة `6–8` إطارات وتمويه اتجاهي خفيف محصور داخل نافذة الانتقال فقط (صفر Blur دائم) |
+
+---
+
+## 6. هندسة الصوت الموحدة (`scripts/build-audio.mjs`)
 
 يقرأ السكربت `projects/<slug>/audio-config.json` وينتج ملف مزج بثّ موحّد في **`public/projects/<slug>/master_mix.wav`** يُمرّر وحده داخل Remotion عبر `<Audio src={staticFile("projects/<slug>/master_mix.wav")} volume={1} />`:
 
@@ -50,18 +98,17 @@
 
 ---
 
-## 4. القواعد البصرية والعربية الإلزامية
+## 7. الكابشن والأصول (`WordByWordCaption` & `staticFile`)
 
 - **الأصول (`staticFile`):** كل ملف داخل `public/` يُستدعى حصراً عبر `staticFile("...")`.
-- **الحروف العربية المتصلة 100%:** يُضبط `dir="rtl"` على الجذر، ويُحمّل خط **`Cairo`** عبر `@remotion/google-fonts/Cairo`. للكتابة التدريجية يُستخدم `word.slice(0, charCount)` على عقدة نصية واحدة (**ممنوع** تقسيم الحروف إلى `<span>` منفصلة).
 - **كابشن كلمة بكلمة بدون اهتزاز (`WordByWordCaption.tsx` — Zero Layout Shift):**
   - `4–6` كلمات كحد أقصى لكل كبسولة، جاهز لـ Whisper عبر `words?: { word, startSec, endSec }[]`.
-  - المواضع: `"top"` (`top: 220px`)، `"bottom"` (`bottom: 400px`)، `"none"`.
-  - كل كلمة ثابتة على `display: inline-block; padding: 4px 12px; border-radius: 10px` في جميع الحالات، ويتكيّف لونها تلقائياً مع `theme: "dark" | "light"`.
+  - المواضع: `"top"` (`top: 220px` مع خلوص محتوى مرجعي `360px`)، `"bottom"` (`bottom: 400px`)، `"none"`.
+  - كل كلمة ثابتة على `display: inline-block; padding: 4px 12px; border-radius: 10px` في جميع الحالات، ويتكيّف لونها تلقائياً مع `theme: "dark" | "light"` مع تطبيع الترقيم العربي (`،` `؛` `؟` `…`) والتشكيل عند مطابقة `highlight`.
 
 ---
 
-## 5. كتالوج القوالب الـ 8 المعتمدة (`src/templates/` + التفاعلية)
+## 8. كتالوج القوالب المعتمدة (`src/templates/` + التفاعلية)
 
 جميع القوالب تدعم `theme?: "dark" | "light"` (مع `LightContrastFrame` تلقائياً في الوضع الفاتح)، و`stepBadge?: string`، و**الإظهار التدريجي الحتمي (`Progressive Reveal`)**:
 

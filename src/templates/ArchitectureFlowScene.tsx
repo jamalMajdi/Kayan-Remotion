@@ -1,21 +1,49 @@
 import React from "react";
+import { evolvePath } from "@remotion/paths";
+import {
+  CheckCircle2,
+  Cpu,
+  Database,
+  Layers,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import {
   interpolate,
   spring,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { KAYAN_COLORS, KAYAN_FONTS, KAYAN_SPRINGS } from "../brand/tokens";
+import {
+  COLOR_PHILOSOPHY,
+  KAYAN_COLORS,
+  KAYAN_FONTS,
+  KAYAN_SPRINGS,
+  MOTION_EASING,
+  resolveKineticPacing,
+  type CinemaTone,
+  type SafeCaptionPlacement,
+  type SafeZonePlatform,
+} from "../brand/tokens";
 import {
   SceneShell,
   StepBadgePill,
   type SceneTheme,
 } from "../components/SceneShell";
+import {
+  AnimatedIcon,
+  MaskedText,
+  StudioSurface,
+} from "../components/cinema";
 
 export interface ArchNode {
   title: string;
   tag: string;
   accent?: string;
+  /** Optional Lucide icon displayed inside the architecture node */
+  icon?: LucideIcon;
+  /** Optional tone for the node AnimatedIcon */
+  tone?: CinemaTone;
 }
 
 export interface ArchitectureFlowProps {
@@ -28,12 +56,32 @@ export interface ArchitectureFlowProps {
   statusLabel?: string;
   captionClearance?: boolean;
   topClearancePx?: number;
+  /** Optional QA SafeZone overlay (false by default) */
+  showSafeZones?: boolean;
+  safeZonePlatform?: SafeZonePlatform;
+  captionPosition?: SafeCaptionPlacement;
 }
 
+const DEFAULT_ARCH_ICONS: LucideIcon[] = [
+  ShieldCheck,
+  Database,
+  Layers,
+  Cpu,
+];
+
+const DEFAULT_ARCH_TONES: CinemaTone[] = [
+  "brand",
+  "neutral",
+  "brand",
+  "success",
+];
+
 /**
- * Template #5: ArchitectureFlowScene
- * Live vertical SVG architecture diagram where nodes & connecting pipes reveal
- * stage-by-stage progressively while glowing data packets pulse through the flow.
+ * Template #5 (v2.0 Cinema Polish): ArchitectureFlowScene
+ * Staggered, intentional top-to-bottom architecture diagram wrapped in StudioSurface:
+ * - Connector pipes & directional arrowheads draw progressively via `@remotion/paths` (`evolvePath`).
+ * - Each node renders an AnimatedIcon, RTL Arabic title, and un-inverted LTR technical tag.
+ * - Never reveals all nodes simultaneously; each node leads into its outgoing arrow cleanly.
  */
 export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
   theme = "dark",
@@ -45,41 +93,54 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
   statusLabel = "LIVE PIPELINE · 99.9% UPTIME",
   captionClearance = false,
   topClearancePx = 0,
+  showSafeZones = false,
+  safeZonePlatform = "reels",
+  captionPosition,
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const t = frame / fps;
   const isLight = theme === "light";
+  const neutral = COLOR_PHILOSOPHY.neutral[theme];
+  const pacing = resolveKineticPacing(fps);
 
   const list = nodes.slice(0, 4);
-  const headSp = spring({ frame, fps, config: KAYAN_SPRINGS.snappy });
+  const headSp = spring({
+    frame,
+    fps,
+    config: KAYAN_SPRINGS.cinemaTight,
+    durationInFrames: pacing.fastEntrance,
+  });
 
+  // Deliberate sequential timing: node[i] enters -> connector[i] evolves -> node[i+1] enters
   const stageStart = Math.round(durationInFrames * 0.1);
   const stageSpan = Math.max(
-    14,
-    Math.round((durationInFrames * 0.68) / Math.max(1, list.length))
+    pacing.fastEntrance,
+    Math.round((durationInFrames * 0.66) / Math.max(1, list.length))
   );
-
-  // Vertical layout coordinates inside 860 x 780 SVG
-  const svgW = 860;
-  const svgH = 760;
-  const nodeW = 680;
-  const nodeH = 122;
-  const nodeX = (svgW - nodeW) / 2;
-  const gapY =
-    list.length > 1
-      ? Math.floor((svgH - 40 - list.length * nodeH) / (list.length - 1))
-      : 0;
 
   const statusStart = Math.round(durationInFrames * 0.78);
   const statusSp = spring({
     frame: Math.max(0, frame - statusStart),
     fps,
-    config: KAYAN_SPRINGS.bouncy,
+    config: KAYAN_SPRINGS.cinemaTight,
+    durationInFrames: pacing.fastEntrance,
   });
 
+  const effectiveCaptionPos: SafeCaptionPlacement =
+    captionPosition ?? (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
+
+  const connectorHeight = list.length <= 3 ? 64 : 44;
+
   return (
-    <SceneShell theme={theme} accentHex={KAYAN_COLORS.info}>
+    <SceneShell
+      theme={theme}
+      accentHex={COLOR_PHILOSOPHY.accent.brand}
+      cameraPreset="subtle"
+      showSafeZones={showSafeZones}
+      safeZonePlatform={safeZonePlatform}
+      captionPosition={effectiveCaptionPos}
+    >
       <div
         className="flex h-full w-full flex-col items-center justify-between py-2"
         style={{
@@ -89,10 +150,10 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
       >
         {/* Header */}
         <div
-          className="flex w-full flex-col items-center gap-2.5 text-center"
+          className="flex w-full flex-col items-center gap-2 text-center"
           style={{
-            opacity: Math.min(1, frame / 10),
-            transform: `translate3d(0, ${((1 - headSp) * -28).toFixed(1)}px, 0)`,
+            opacity: Math.min(1, frame / Math.max(4, pacing.fastEntrance)),
+            transform: `translate3d(0, ${((1 - headSp) * -18).toFixed(1)}px, 0)`,
           }}
         >
           <StepBadgePill
@@ -100,26 +161,24 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
             stepLabel={stepLabel}
             theme={theme}
           />
-          <h2
-            className="m-0"
-            style={{
-              fontFamily: KAYAN_FONTS.display,
-              fontSize: 78,
-              fontWeight: 900,
-              lineHeight: 1.18,
-              color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
-            }}
-          >
-            {title}
-          </h2>
+          <MaskedText
+            as="h2"
+            text={title}
+            theme={theme}
+            fontSize={72}
+            fontWeight={900}
+            lineHeight={1.22}
+            delayFrames={2}
+            durationFrames={pacing.fastEntrance}
+          />
           {subtext && (
             <p
               className="m-0"
               style={{
                 fontFamily: KAYAN_FONTS.display,
-                fontSize: 36,
+                fontSize: 34,
                 fontWeight: 600,
-                color: isLight ? KAYAN_COLORS.lightMuted : KAYAN_COLORS.muted,
+                color: neutral.inkMuted,
               }}
             >
               {subtext}
@@ -127,104 +186,40 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
           )}
         </div>
 
-        {/* Live SVG Architecture Diagram */}
-        <div
-          dir="ltr"
-          className="mt-4 flex w-full flex-1 items-center justify-center rounded-[32px] p-4"
+        {/* Staggered Architecture Diagram inside StudioSurface */}
+        <StudioSurface
+          theme={theme}
+          accent="none"
+          animateEntrance
+          delayFrames={Math.max(2, Math.round(pacing.fastEntrance * 0.35))}
+          durationFrames={pacing.fastEntrance}
+          padding="28px 28px"
+          sheen={false}
           style={{
-            background: isLight ? "#FFFFFF" : "rgba(15, 20, 25, 0.86)",
-            border: isLight
-              ? "2px solid rgba(15, 23, 42, 0.12)"
-              : "1.5px solid rgba(56, 189, 248, 0.34)",
-            boxShadow: isLight
-              ? "0 20px 56px rgba(15, 23, 42, 0.10)"
-              : "0 26px 70px rgba(0, 0, 0, 0.72)",
+            width: "100%",
+            flex: 1,
+            marginTop: 16,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
           }}
         >
-          <svg
-            viewBox={`0 0 ${svgW} ${svgH}`}
-            className="h-full w-full"
-            preserveAspectRatio="xMidYMid meet"
-            style={{ direction: "ltr" }}
-          >
-            <defs>
-              <linearGradient id="ka-pipe-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor={KAYAN_COLORS.purple} />
-                <stop offset="50%" stopColor={KAYAN_COLORS.info} />
-                <stop offset="100%" stopColor={KAYAN_COLORS.orange} />
-              </linearGradient>
-            </defs>
-
-            {/* Connecting Pipes + Pulsing Data Packets */}
-            {list.slice(0, -1).map((_, i) => {
-              const y1 = 20 + i * (nodeH + gapY) + nodeH;
-              const y2 = 20 + (i + 1) * (nodeH + gapY);
-              const pipeLen = Math.max(10, y2 - y1);
-              const pipeStart = stageStart + i * stageSpan + 6;
-              const drawU = interpolate(
-                frame,
-                [pipeStart, pipeStart + Math.max(8, Math.round(stageSpan * 0.7))],
-                [0, 1],
-                { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-              );
-              const pktPhase = ((t * 1.15 - i * 0.25) % 1 + 1) % 1;
-              const pktY = y1 + pipeLen * pktPhase;
-              const pktVis =
-                drawU > 0.85
-                  ? Math.min(1, pktPhase / 0.15) *
-                    Math.min(1, (1 - pktPhase) / 0.15)
-                  : 0;
-
-              return (
-                <g key={`pipe-${i}`}>
-                  <line
-                    x1={svgW / 2}
-                    y1={y1}
-                    x2={svgW / 2}
-                    y2={y2}
-                    stroke={
-                      isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.12)"
-                    }
-                    strokeWidth="6"
-                    strokeDasharray="10 8"
-                  />
-                  <line
-                    x1={svgW / 2}
-                    y1={y1}
-                    x2={svgW / 2}
-                    y2={y1 + pipeLen * drawU}
-                    stroke="url(#ka-pipe-grad)"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                  />
-                  {pktVis > 0.02 && (
-                    <circle
-                      cx={svgW / 2}
-                      cy={pktY}
-                      r="11"
-                      fill="#FFFFFF"
-                      stroke={KAYAN_COLORS.orangeHi}
-                      strokeWidth="4"
-                      opacity={pktVis}
-                    />
-                  )}
-                </g>
-              );
-            })}
-
-            {/* Progressive Architecture Nodes */}
+          <div className="flex w-full flex-col items-center justify-center">
             {list.map((node, i) => {
-              const y = 20 + i * (nodeH + gapY);
               const nStart = stageStart + i * stageSpan;
               const nSp = spring({
                 frame: Math.max(0, frame - nStart),
                 fps,
-                config: KAYAN_SPRINGS.snappy,
+                config: KAYAN_SPRINGS.cinemaTight,
+                durationInFrames: pacing.fastEntrance,
               });
-              const nOp = interpolate(frame, [nStart, nStart + 9], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              });
+              const nOp = interpolate(
+                frame,
+                [nStart, nStart + Math.max(4, Math.round(pacing.fastEntrance * 0.65))],
+                [0, 1],
+                { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+              );
+
               const accent =
                 node.accent ||
                 [
@@ -233,91 +228,206 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
                   KAYAN_COLORS.orange,
                   KAYAN_COLORS.success,
                 ][i % 4];
+              const NodeIcon =
+                node.icon ?? DEFAULT_ARCH_ICONS[i % DEFAULT_ARCH_ICONS.length];
+              const nodeTone =
+                node.tone ?? DEFAULT_ARCH_TONES[i % DEFAULT_ARCH_TONES.length];
+
+              // Connector evolves progressively via @remotion/paths AFTER node enters
+              const hasNext = i < list.length - 1;
+              const pipeStart = nStart + Math.max(4, Math.round(stageSpan * 0.36));
+              const pipeDur = Math.max(6, Math.round(stageSpan * 0.56));
+              const pipeProgress = interpolate(
+                frame,
+                [pipeStart, pipeStart + pipeDur],
+                [0, 1],
+                {
+                  extrapolateLeft: "clamp",
+                  extrapolateRight: "clamp",
+                  easing: MOTION_EASING.expoOut,
+                }
+              );
+
+              const lineD = `M 24 4 L 24 ${connectorHeight - 12}`;
+              const arrowD = `M 15 ${connectorHeight - 20} L 24 ${connectorHeight - 9} L 33 ${connectorHeight - 20}`;
+              const lineEvolved = evolvePath(pipeProgress, lineD);
+              const arrowProgress = interpolate(
+                pipeProgress,
+                [0.68, 1],
+                [0, 1],
+                { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+              );
+              const arrowEvolved = evolvePath(arrowProgress, arrowD);
+
+              // Subtle flowing data packet along completed connector
+              const pktPhase = (((t * 0.9 - i * 0.28) % 1) + 1) % 1;
+              const pktY = 6 + (connectorHeight - 20) * pktPhase;
+              const pktOpacity =
+                pipeProgress > 0.9
+                  ? Math.min(1, pktPhase / 0.18) *
+                    Math.min(1, (1 - pktPhase) / 0.18)
+                  : 0;
 
               return (
-                <g
-                  key={`node-${i}`}
-                  opacity={nOp}
-                  transform={`translate(0, ${((1 - nSp) * 28).toFixed(1)})`}
-                >
-                  <rect
-                    x={nodeX}
-                    y={y}
-                    width={nodeW}
-                    height={nodeH}
-                    rx="24"
-                    fill={isLight ? "#F8FAFC" : "#111722"}
-                    stroke={accent}
-                    strokeWidth="3"
-                  />
-                  <circle
-                    cx={nodeX + nodeW - 44}
-                    cy={y + nodeH / 2}
-                    r="16"
-                    fill={accent}
-                  />
-                  <text
-                    x={nodeX + nodeW - 84}
-                    y={y + nodeH / 2 + 12}
-                    textAnchor="end"
-                    fill={isLight ? KAYAN_COLORS.lightInk : "#FFFFFF"}
-                    fontFamily={KAYAN_FONTS.display}
-                    fontSize="36"
-                    fontWeight="900"
+                <React.Fragment key={i}>
+                  {/* Node Card (RTL Arabic label + LTR technical tag preserved accurately) */}
+                  <div
+                    dir="rtl"
+                    className="flex w-full items-center justify-between gap-4 rounded-[22px] px-6 py-4"
+                    style={{
+                      opacity: nOp,
+                      transform: `translate3d(0, ${((1 - nSp) * 20).toFixed(1)}px, 0)`,
+                      background: isLight
+                        ? "#FFFFFF"
+                        : COLOR_PHILOSOPHY.neutral.dark.surfaceElevated,
+                      border: `1.5px solid ${accent}66`,
+                      boxShadow: isLight
+                        ? "0 8px 24px rgba(15, 23, 42, 0.06)"
+                        : "0 12px 30px rgba(0, 0, 0, 0.40)",
+                    }}
                   >
-                    {node.title}
-                  </text>
-                  <rect
-                    x={nodeX + 26}
-                    y={y + nodeH / 2 - 24}
-                    width="176"
-                    height="48"
-                    rx="24"
-                    fill={`${accent}24`}
-                    stroke={accent}
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    x={nodeX + 114}
-                    y={y + nodeH / 2 + 9}
-                    textAnchor="middle"
-                    fill={isLight ? accent : "#FFFFFF"}
-                    fontFamily={KAYAN_FONTS.mono}
-                    fontSize="22"
-                    fontWeight="800"
-                  >
-                    {node.tag}
-                  </text>
-                </g>
+                    <div className="flex items-center gap-4">
+                      <AnimatedIcon
+                        icon={NodeIcon}
+                        tone={nodeTone}
+                        theme={theme}
+                        size={28}
+                        capsule
+                        glow={false}
+                        pulse={false}
+                        sheen={false}
+                        startFrame={nStart}
+                        durationFrames={pacing.fastEntrance}
+                      />
+                      <span
+                        style={{
+                          fontFamily: KAYAN_FONTS.display,
+                          fontSize: 34,
+                          fontWeight: 900,
+                          color: neutral.ink,
+                        }}
+                      >
+                        {node.title}
+                      </span>
+                    </div>
+
+                    <span
+                      dir="ltr"
+                      className="shrink-0 rounded-full px-4 py-1.5"
+                      style={{
+                        background: `${accent}1A`,
+                        border: `1.5px solid ${accent}88`,
+                        color: isLight ? accent : "#F8FAFC",
+                        fontFamily: KAYAN_FONTS.mono,
+                        fontSize: 20,
+                        fontWeight: 800,
+                      }}
+                    >
+                      {node.tag}
+                    </span>
+                  </div>
+
+                  {/* Progressive SVG Connector Pipe + Arrowhead via @remotion/paths */}
+                  {hasNext && (
+                    <div
+                      dir="ltr"
+                      style={{
+                        height: connectorHeight,
+                        width: 48,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <svg
+                        width={48}
+                        height={connectorHeight}
+                        viewBox={`0 0 48 ${connectorHeight}`}
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        {/* Ghost guide track */}
+                        <path
+                          d={lineD}
+                          stroke={neutral.divider}
+                          strokeWidth={3}
+                          strokeDasharray="6 6"
+                          strokeLinecap="round"
+                        />
+                        {/* Evolved main connector */}
+                        {pipeProgress > 0.01 && (
+                          <path
+                            d={lineD}
+                            stroke={accent}
+                            strokeWidth={3.5}
+                            strokeLinecap="round"
+                            strokeDasharray={lineEvolved.strokeDasharray}
+                            strokeDashoffset={lineEvolved.strokeDashoffset}
+                          />
+                        )}
+                        {/* Evolved directional arrowhead */}
+                        {arrowProgress > 0.01 && (
+                          <path
+                            d={arrowD}
+                            stroke={accent}
+                            strokeWidth={3.5}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeDasharray={arrowEvolved.strokeDasharray}
+                            strokeDashoffset={arrowEvolved.strokeDashoffset}
+                          />
+                        )}
+                        {/* Calm pulsing data packet */}
+                        {pktOpacity > 0.02 && (
+                          <circle
+                            cx={24}
+                            cy={pktY}
+                            r={5.5}
+                            fill="#FFFFFF"
+                            stroke={accent}
+                            strokeWidth={2.5}
+                            opacity={pktOpacity}
+                          />
+                        )}
+                      </svg>
+                    </div>
+                  )}
+                </React.Fragment>
               );
             })}
-          </svg>
-        </div>
+          </div>
+        </StudioSurface>
 
         {/* Bottom Live Status Pill */}
         <div
           dir="ltr"
-          className="mt-4 inline-flex items-center gap-3.5 rounded-full px-8 py-3"
+          className="mt-4 inline-flex items-center gap-3 rounded-full px-7 py-2.5"
           style={{
-            opacity: interpolate(frame, [statusStart, statusStart + 10], [0, 1], {
+            opacity: interpolate(frame, [statusStart, statusStart + 8], [0, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             }),
-            transform: `scale(${(0.84 + 0.16 * statusSp).toFixed(4)})`,
-            background: isLight ? "#FFFFFF" : "rgba(15, 20, 25, 0.92)",
-            border: `2px solid ${KAYAN_COLORS.success}88`,
-            color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
+            transform: `scale(${(0.9 + 0.1 * statusSp).toFixed(4)})`,
+            background: isLight
+              ? COLOR_PHILOSOPHY.neutral.light.surfaceElevated
+              : COLOR_PHILOSOPHY.neutral.dark.surfaceElevated,
+            border: `1.5px solid ${KAYAN_COLORS.success}77`,
+            color: neutral.ink,
             fontFamily: KAYAN_FONTS.mono,
-            fontSize: 25,
+            fontSize: 23,
             fontWeight: 800,
           }}
         >
-          <span
-            className="h-3.5 w-3.5 rounded-full"
-            style={{
-              background: KAYAN_COLORS.success,
-              boxShadow: `0 0 16px ${KAYAN_COLORS.success}`,
-            }}
+          <AnimatedIcon
+            icon={CheckCircle2}
+            tone="success"
+            theme={theme}
+            size={22}
+            capsule={false}
+            glow={false}
+            pulse={false}
+            sheen={false}
+            startFrame={statusStart}
           />
           <span>{statusLabel}</span>
         </div>

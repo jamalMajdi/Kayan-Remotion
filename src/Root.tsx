@@ -43,6 +43,7 @@ export const RemotionRoot: React.FC = () => {
         fps={SMOKE_FPS}
         width={KAYAN_CANVAS.width}
         height={KAYAN_CANVAS.height}
+        defaultProps={{ showSafeZones: false }}
       />
     </>
   );

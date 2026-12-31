@@ -1,4 +1,5 @@
 import React from "react";
+import { Bookmark, type LucideIcon } from "lucide-react";
 import {
   interpolate,
   spring,
@@ -7,12 +8,22 @@ import {
 } from "remotion";
 import { KayanLogo } from "../brand/KayanLogo";
 import {
+  COLOR_PHILOSOPHY,
   KAYAN_BRAND,
   KAYAN_COLORS,
   KAYAN_FONTS,
   KAYAN_SPRINGS,
+  MOTION_EASING,
+  resolveKineticPacing,
+  type SafeCaptionPlacement,
+  type SafeZonePlatform,
 } from "../brand/tokens";
 import { SceneShell, type SceneTheme } from "../components/SceneShell";
+import {
+  AnimatedIcon,
+  MaskedText,
+  StudioSurface,
+} from "../components/cinema";
 
 export interface OutroBrandProps {
   theme?: SceneTheme;
@@ -24,13 +35,21 @@ export interface OutroBrandProps {
   captionClearance?: boolean;
   topClearancePx?: number;
   logoSize?: number;
+  /** Optional Lucide icon for save/follow CTA action (default Bookmark) */
+  ctaIcon?: LucideIcon;
+  /** Optional phrase inside `tagline` to underline cleanly via @remotion/paths */
+  underlinePhrase?: string;
+  /** Optional QA SafeZone overlay (false by default) */
+  showSafeZones?: boolean;
+  safeZonePlatform?: SafeZonePlatform;
+  captionPosition?: SafeCaptionPlacement;
 }
 
 /**
- * Template #7: OutroBrandScene
- * Production Lock Outro (recommended 5s–7s max for long-form, 2s–3s for reels)
- * featuring official circular KayanLogo, KAYAN.DEV wordmark, customizable CTA,
- * and continuous living polish through the final settling tail (0.8s–1.0s).
+ * Template #7 (v2.0 Cinema Polish): OutroBrandScene
+ * Clean, distinguished brand outro with MaskedText final message,
+ * StudioSurface CTA pill with AnimatedIcon, restrained edge glow,
+ * and a calm settling hold through the final tail.
  */
 export const OutroBrandScene: React.FC<OutroBrandProps> = ({
   theme = "dark",
@@ -41,132 +60,132 @@ export const OutroBrandScene: React.FC<OutroBrandProps> = ({
   handle = KAYAN_BRAND.handle,
   captionClearance = false,
   topClearancePx = 0,
-  logoSize = 390,
+  logoSize = 360,
+  ctaIcon = Bookmark,
+  underlinePhrase,
+  showSafeZones = false,
+  safeZonePlatform = "reels",
+  captionPosition,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const t = frame / fps;
+  const { fps } = useVideoConfig();
   const isLight = theme === "light";
+  const neutral = COLOR_PHILOSOPHY.neutral[theme];
+  const pacing = resolveKineticPacing(fps);
 
-  const camScale = interpolate(frame, [0, durationInFrames], [1.03, 1.0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const fDomain = Math.round(fps * 0.2);
-  const fRule = Math.round(fps * 0.32);
-  const fTag = Math.round(fps * 0.44);
-  const fCta = Math.round(fps * 0.62);
+  const fDomain = Math.max(3, Math.round(pacing.fastEntrance * 0.55));
+  const fRule = fDomain + Math.max(3, Math.round(pacing.fastEntrance * 0.45));
+  const fTag = fRule + Math.max(3, Math.round(pacing.fastEntrance * 0.4));
+  const fSub = fTag + Math.max(4, Math.round(pacing.fastEntrance * 0.6));
+  const fCta = fSub + Math.max(4, Math.round(pacing.fastEntrance * 0.5));
 
   const wordSp = spring({
     frame: Math.max(0, frame - fDomain),
     fps,
-    config: KAYAN_SPRINGS.snappy,
+    config: KAYAN_SPRINGS.cinemaTight,
+    durationInFrames: pacing.fastEntrance,
   });
-  const ruleU = interpolate(frame, [fRule, fRule + Math.round(fps * 0.35)], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const tagSp = spring({
-    frame: Math.max(0, frame - fTag),
-    fps,
-    config: KAYAN_SPRINGS.snappy,
-  });
-  const ctaSp = spring({
-    frame: Math.max(0, frame - fCta),
-    fps,
-    config: KAYAN_SPRINGS.bouncy,
-  });
+  const ruleU = interpolate(
+    frame,
+    [fRule, fRule + Math.max(5, pacing.fastEntrance)],
+    [0, 1],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: MOTION_EASING.expoOut,
+    }
+  );
+
+  const effectiveCaptionPos: SafeCaptionPlacement =
+    captionPosition ?? (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
 
   return (
-    <SceneShell theme={theme} accentHex={KAYAN_COLORS.purple}>
+    <SceneShell
+      theme={theme}
+      accentHex={COLOR_PHILOSOPHY.accent.brand}
+      cameraPreset="subtle"
+      showSafeZones={showSafeZones}
+      safeZonePlatform={safeZonePlatform}
+      captionPosition={effectiveCaptionPos}
+    >
       <div
         className="flex flex-col items-center justify-center gap-6 text-center"
         style={{
           paddingTop: topClearancePx > 0 ? topClearancePx : undefined,
           paddingBottom: captionClearance ? 140 : 0,
-          transform: `scale(${camScale.toFixed(4)})`,
         }}
       >
-        <KayanLogo size={logoSize} delayFrames={2} />
+        <KayanLogo size={logoSize} delayFrames={1} />
 
         {/* KAYAN.DEV Domain */}
         <div
           dir="ltr"
-          className="flex items-center justify-center gap-4"
+          className="flex items-center justify-center gap-3.5"
           style={{
-            opacity: interpolate(frame, [fDomain, fDomain + 10], [0, 1], {
+            opacity: interpolate(frame, [fDomain, fDomain + 7], [0, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             }),
-            transform: `translate3d(0, ${((1 - wordSp) * 26).toFixed(1)}px, 0)`,
+            transform: `translate3d(0, ${((1 - wordSp) * 18).toFixed(1)}px, 0)`,
           }}
         >
           <span
-            className="h-4 w-4 rounded-full"
+            className="h-3.5 w-3.5 rounded-full"
             style={{
               background: KAYAN_COLORS.orange,
-              boxShadow: `0 0 22px ${KAYAN_COLORS.orangeHi}`,
-              transform: `scale(${(1 + Math.sin(t * 5) * 0.2).toFixed(3)})`,
+              boxShadow: `0 0 18px ${KAYAN_COLORS.orangeHi}`,
             }}
           />
           <span
             style={{
               fontFamily: KAYAN_FONTS.mono,
-              fontSize: 60,
+              fontSize: 54,
               fontWeight: 800,
               letterSpacing: "0.18em",
-              color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
+              color: neutral.ink,
               textShadow: isLight
                 ? "none"
-                : "0 0 36px rgba(108,58,237,0.65), 0 10px 28px rgba(0,0,0,0.85)",
+                : "0 0 28px rgba(108,58,237,0.45), 0 8px 24px rgba(0,0,0,0.75)",
             }}
           >
             {domain}
           </span>
         </div>
 
-        {/* Gradient Rule */}
+        {/* Calm Gradient Edge Rule */}
         <div
-          className="h-1 rounded-full"
+          className="h-[2.5px] rounded-full"
           style={{
-            width: 420,
-            background: `linear-gradient(90deg, transparent, ${KAYAN_COLORS.purple} 26%, ${KAYAN_COLORS.orange} 74%, transparent)`,
+            width: 380,
+            background: `linear-gradient(90deg, transparent, ${KAYAN_COLORS.purple} 28%, ${KAYAN_COLORS.orange} 72%, transparent)`,
             opacity: ruleU,
             transform: `scaleX(${ruleU.toFixed(4)})`,
           }}
         />
 
-        {/* Tagline & Subtext */}
-        <h2
-          className="m-0"
-          style={{
-            fontFamily: KAYAN_FONTS.display,
-            fontSize: 78,
-            fontWeight: 900,
-            lineHeight: 1.22,
-            color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
-            opacity: interpolate(frame, [fTag, fTag + 10], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            }),
-            transform: `translate3d(0, ${((1 - tagSp) * 32).toFixed(1)}px, 0)`,
-          }}
-        >
-          {tagline}
-        </h2>
+        {/* MaskedText Final Message */}
+        <MaskedText
+          as="h2"
+          text={tagline}
+          theme={theme}
+          fontSize={74}
+          fontWeight={900}
+          lineHeight={1.26}
+          delayFrames={fTag}
+          durationFrames={pacing.fastEntrance}
+          underlinePhrase={underlinePhrase}
+          underlineColor={COLOR_PHILOSOPHY.accent.cta}
+        />
 
         {subtext && (
           <p
             className="m-0"
             style={{
               fontFamily: KAYAN_FONTS.display,
-              fontSize: 38,
+              fontSize: 36,
               fontWeight: 700,
-              color: isLight
-                ? KAYAN_COLORS.lightMuted
-                : "rgba(255,255,255,0.82)",
-              opacity: interpolate(frame, [fTag + 6, fTag + 16], [0, 1], {
+              color: neutral.inkSecondary,
+              opacity: interpolate(frame, [fSub, fSub + 8], [0, 1], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",
               }),
@@ -176,54 +195,61 @@ export const OutroBrandScene: React.FC<OutroBrandProps> = ({
           </p>
         )}
 
-        {/* Customizable CTA + Handle Pill */}
-        <div
-          className="mt-2 flex items-center justify-center gap-5 rounded-full px-10 py-4"
-          style={{
-            opacity: interpolate(frame, [fCta, fCta + 10], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            }),
-            transform: `scale(${((0.86 + 0.14 * ctaSp) * (1 + Math.sin(t * 3.0) * 0.015)).toFixed(4)})`,
-            background: isLight
-              ? "#FFFFFF"
-              : "linear-gradient(135deg, rgba(108,58,237,0.22) 0%, rgba(225,75,34,0.20) 100%)",
-            border: isLight
-              ? "2px solid rgba(108, 58, 237, 0.36)"
-              : "2px solid rgba(157, 107, 255, 0.56)",
-            boxShadow: isLight
-              ? "0 16px 40px rgba(15, 23, 42, 0.10)"
-              : "0 18px 48px rgba(108, 58, 237, 0.34)",
-          }}
+        {/* Restrained StudioSurface CTA Pill + AnimatedIcon (settles calmly before video end) */}
+        <StudioSurface
+          theme={theme}
+          accent="brand"
+          animateEntrance
+          delayFrames={fCta}
+          durationFrames={pacing.fastEntrance}
+          radius={9999}
+          padding="14px 36px"
+          elevation="md"
+          sheen
+          style={{ marginTop: 6 }}
         >
-          <span
-            style={{
-              fontFamily: KAYAN_FONTS.display,
-              fontSize: 44,
-              fontWeight: 900,
-              color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
-            }}
-          >
-            {ctaText}
-          </span>
-          <span
-            className="h-9 w-[3px] rounded-full"
-            style={{
-              background: `linear-gradient(180deg, ${KAYAN_COLORS.purple}, ${KAYAN_COLORS.orange})`,
-            }}
-          />
-          <span
-            dir="ltr"
-            style={{
-              fontFamily: KAYAN_FONTS.mono,
-              fontSize: 40,
-              fontWeight: 800,
-              color: isLight ? KAYAN_COLORS.orange : KAYAN_COLORS.orangeHi,
-            }}
-          >
-            {handle}
-          </span>
-        </div>
+          <div className="flex items-center justify-center gap-4">
+            <AnimatedIcon
+              icon={ctaIcon}
+              tone="brand"
+              theme={theme}
+              size={28}
+              capsule={false}
+              glow={false}
+              pulse={false}
+              sheen={false}
+              startFrame={fCta}
+              durationFrames={pacing.fastEntrance}
+            />
+            <span
+              style={{
+                fontFamily: KAYAN_FONTS.display,
+                fontSize: 40,
+                fontWeight: 900,
+                color: neutral.ink,
+              }}
+            >
+              {ctaText}
+            </span>
+            <span
+              className="h-8 w-[2px] rounded-full"
+              style={{
+                background: `linear-gradient(180deg, ${KAYAN_COLORS.purple}, ${KAYAN_COLORS.orange})`,
+              }}
+            />
+            <span
+              dir="ltr"
+              style={{
+                fontFamily: KAYAN_FONTS.mono,
+                fontSize: 36,
+                fontWeight: 800,
+                color: isLight ? KAYAN_COLORS.orange : KAYAN_COLORS.orangeHi,
+              }}
+            >
+              {handle}
+            </span>
+          </div>
+        </StudioSurface>
       </div>
     </SceneShell>
   );

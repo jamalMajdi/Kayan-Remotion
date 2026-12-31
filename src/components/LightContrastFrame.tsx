@@ -1,102 +1,146 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { KAYAN_COLORS } from "../brand/tokens";
+import { AbsoluteFill, useVideoConfig } from "remotion";
+import {
+  COLOR_PHILOSOPHY,
+  KAYAN_CANVAS,
+  KAYAN_COLORS,
+  type CameraPresetName,
+  type SafeCaptionPlacement,
+  type SafeZonePlatform,
+} from "../brand/tokens";
+import { CinematicCamera, SafeZoneOverlay } from "./cinema";
 
-interface LightContrastFrameProps {
+export interface LightContrastFrameProps {
   children: React.ReactNode;
+  /** Optional accent color for subtle ambient glow (85/15 philosophy) */
+  accentHex?: string;
+  /** Camera zoom/tilt preset (defaults to "subtle" so light surfaces stay calm) */
+  cameraPreset?: CameraPresetName;
+  /** Disable CinematicCamera wrapper when already nested inside an outer camera */
+  disableCamera?: boolean;
+  /** Toggle slow camera zoom */
+  enableCameraZoom?: boolean;
+  /** Toggle organic noise2D ambient lighting */
+  enableAmbientLight?: boolean;
+  /** Toggle ultra-subtle film grain */
+  enableFilmGrain?: boolean;
+  /** Optional QA SafeZone overlay (strictly false by default) */
+  showSafeZones?: boolean;
+  safeZonePlatform?: SafeZonePlatform;
+  captionPosition?: SafeCaptionPlacement;
 }
 
 /**
- * Crisp #F8FAFC Light Contrast Studio Backdrop with flowing top & bottom
- * KAYAN brand ribbons (#6C3AED -> #E14B22) and soft ambient lighting spots.
+ * KAYAN Cinema v2.0 — LightContrastFrame
+ * Crisp #F8FAFC neutral light studio canvas (85% calm surface / 15% brand ribbons),
+ * powered by controllable CinematicCamera (subtle zoom, deterministic noise2D ambient light,
+ * lightweight tiled film grain) with zero duplicated effects when composed via SceneShell.
  */
 export const LightContrastFrame: React.FC<LightContrastFrameProps> = ({
   children,
+  accentHex = COLOR_PHILOSOPHY.accent.brand,
+  cameraPreset = "subtle",
+  disableCamera = false,
+  enableCameraZoom = true,
+  enableAmbientLight = true,
+  enableFilmGrain = true,
+  showSafeZones = false,
+  safeZonePlatform = "reels",
+  captionPosition = "top",
 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = frame / fps;
+  const { width, height } = useVideoConfig();
+  const neutral = COLOR_PHILOSOPHY.neutral.light;
 
-  const orbShiftX = Math.sin(t * 0.9) * 34;
-  const orbShiftY = Math.cos(t * 0.7) * 26;
+  const isPortraitRef =
+    width === KAYAN_CANVAS.width && height === KAYAN_CANVAS.height;
+  const safeTop = isPortraitRef ? KAYAN_CANVAS.safeTop : Math.round(height * 0.08);
+  const safeBottom = isPortraitRef
+    ? KAYAN_CANVAS.safeBottom
+    : Math.round(height * 0.12);
+  const safeX = isPortraitRef ? KAYAN_CANVAS.safeX : Math.round(width * 0.06);
+  const usableW = Math.max(0, width - safeX * 2);
+  const usableH = Math.max(0, height - safeTop - safeBottom);
 
-  return (
+  const stageContent = (
     <AbsoluteFill
       dir="rtl"
       style={{
-        backgroundColor: KAYAN_COLORS.lightBg,
-        color: KAYAN_COLORS.lightInk,
+        backgroundColor: disableCamera ? neutral.canvas : "transparent",
+        color: neutral.ink,
         overflow: "hidden",
       }}
     >
-      {/* Soft Ambient Studio Glows */}
-      <div
-        className="pointer-events-none absolute rounded-full"
-        style={{
-          left: -140 + orbShiftX,
-          top: -80 + orbShiftY,
-          width: 680,
-          height: 680,
-          background:
-            "radial-gradient(circle, rgba(108,58,237,0.12) 0%, transparent 70%)",
-          filter: "blur(40px)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute rounded-full"
-        style={{
-          right: -140 - orbShiftX,
-          bottom: -60 - orbShiftY,
-          width: 700,
-          height: 700,
-          background:
-            "radial-gradient(circle, rgba(225,75,34,0.11) 0%, transparent 70%)",
-          filter: "blur(44px)",
-        }}
-      />
-
       {/* Subtle Crisp Architectural Dot Pattern */}
       <div
+        aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(rgba(15, 23, 42, 0.06) 1.5px, transparent 1.5px)",
+            "radial-gradient(rgba(15, 23, 42, 0.055) 1.4px, transparent 1.4px)",
           backgroundSize: "38px 38px",
-          opacity: 0.7,
+          opacity: 0.65,
         }}
       />
 
-      {/* Flowing Top KAYAN Brand Ribbon */}
+      {/* Restrained Top KAYAN Brand Ribbon */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 z-30 h-[24px]"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 h-[16px]"
         style={{
           background: `linear-gradient(90deg, ${KAYAN_COLORS.purple} 0%, ${KAYAN_COLORS.purpleHi} 46%, ${KAYAN_COLORS.orange} 100%)`,
-          boxShadow: "0 8px 28px rgba(108, 58, 237, 0.28)",
+          boxShadow: "0 6px 22px rgba(108, 58, 237, 0.22)",
         }}
       />
 
-      {/* Flowing Bottom KAYAN Brand Ribbon */}
+      {/* Restrained Bottom KAYAN Brand Ribbon */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[24px]"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[16px]"
         style={{
           background: `linear-gradient(90deg, ${KAYAN_COLORS.orange} 0%, ${KAYAN_COLORS.purple} 100%)`,
-          boxShadow: "0 -8px 28px rgba(225, 75, 34, 0.26)",
+          boxShadow: "0 -6px 22px rgba(225, 75, 34, 0.20)",
         }}
       />
 
-      {/* Safe Zone Content Container (900 x 1440 centered cleanly) */}
+      {/* Safe Zone Content Container */}
       <div
         className="relative z-10 flex flex-col items-center justify-center"
         style={{
           position: "absolute",
-          top: 140,
-          left: 90,
-          width: 900,
-          height: 1440,
+          top: safeTop,
+          left: safeX,
+          width: usableW,
+          height: usableH,
         }}
       >
         {children}
       </div>
+    </AbsoluteFill>
+  );
+
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      {disableCamera ? (
+        stageContent
+      ) : (
+        <CinematicCamera
+          theme="light"
+          preset={cameraPreset}
+          enableZoom={enableCameraZoom}
+          enableAmbientLight={enableAmbientLight}
+          ambientAccentHex={accentHex}
+          ambientSecondaryHex={COLOR_PHILOSOPHY.accent.cta}
+          enableFilmGrain={enableFilmGrain}
+          seed="kayan-light-shell"
+        >
+          {stageContent}
+        </CinematicCamera>
+      )}
+      <SafeZoneOverlay
+        showSafeZones={showSafeZones}
+        platform={safeZonePlatform}
+        captionPosition={captionPosition}
+      />
     </AbsoluteFill>
   );
 };

@@ -1,4 +1,5 @@
 import React from "react";
+import { AlertTriangle, Layers, Zap } from "lucide-react";
 import {
   AbsoluteFill,
   Audio,
@@ -19,6 +20,7 @@ import {
 } from "../brand/tokens";
 import { ProgressBar } from "../components/ProgressBar";
 import { SceneShell, StepBadgePill } from "../components/SceneShell";
+import { AnimatedIcon } from "../components/cinema";
 import {
   WordByWordCaption,
   type CaptionCue,
@@ -431,7 +433,7 @@ const HookUsersCrashScene: React.FC = () => {
 
           {/* 3D Layered Arabic Headline */}
           <h1
-            className="m-0"
+            className="m-0 inline-flex items-center justify-center gap-4"
             style={{
               fontFamily: KAYAN_FONTS.display,
               fontSize: 102,
@@ -448,7 +450,16 @@ const HookUsersCrashScene: React.FC = () => {
                 : "0 2px 0 #312E81, 0 5px 0 #1E1B4B, 0 9px 0 #0F172A, 0 22px 54px rgba(0,0,0,0.85)",
             }}
           >
-            تطبيق في ساعة ⚡
+            <span>تطبيق في ساعة</span>
+            <AnimatedIcon
+              icon={Zap}
+              tone={isCrashed ? "danger" : "brand"}
+              theme="dark"
+              size={58}
+              capsule
+              glow
+              startFrame={fTitle}
+            />
           </h1>
         </div>
 
@@ -842,7 +853,7 @@ const SurfaceVsHiddenScene: React.FC = () => {
               }}
             />
             <div
-              className="relative z-10 flex h-[48px] items-center justify-center rounded-full px-6"
+              className="relative z-10 flex h-[48px] items-center justify-center gap-2.5 rounded-full px-6"
               style={{
                 background: KAYAN_COLORS.dark,
                 border: `2px solid ${KAYAN_COLORS.error}`,
@@ -855,7 +866,18 @@ const SurfaceVsHiddenScene: React.FC = () => {
                 transform: `scale(${(0.6 + 0.4 * vsSp).toFixed(4)})`,
               }}
             >
-              خلف الواجهة ⚠
+              <span>خلف الواجهة</span>
+              <AnimatedIcon
+                icon={AlertTriangle}
+                tone="danger"
+                theme="dark"
+                size={22}
+                capsule={false}
+                glow={false}
+                pulse={false}
+                sheen={false}
+                startFrame={fDiv}
+              />
             </div>
           </div>
 
@@ -1360,6 +1382,7 @@ const EngineeringFormulaScene: React.FC = () => {
             <div className="flex flex-col gap-1">
               <span
                 dir="ltr"
+                className="inline-flex items-center justify-end gap-2"
                 style={{
                   fontFamily: KAYAN_FONTS.mono,
                   fontSize: 21,
@@ -1368,7 +1391,18 @@ const EngineeringFormulaScene: React.FC = () => {
                   textAlign: "right",
                 }}
               >
-                AI SPEED ⚡
+                <span>AI SPEED</span>
+                <AnimatedIcon
+                  icon={Zap}
+                  tone="brand"
+                  theme="light"
+                  size={20}
+                  capsule={false}
+                  glow={false}
+                  pulse={false}
+                  sheen={false}
+                  startFrame={fAi}
+                />
               </span>
               <span
                 style={{
@@ -1432,6 +1466,7 @@ const EngineeringFormulaScene: React.FC = () => {
             <div className="flex flex-col gap-1">
               <span
                 dir="ltr"
+                className="inline-flex items-center justify-end gap-2"
                 style={{
                   fontFamily: KAYAN_FONTS.mono,
                   fontSize: 21,
@@ -1440,7 +1475,19 @@ const EngineeringFormulaScene: React.FC = () => {
                   textAlign: "right",
                 }}
               >
-                ENGINEERING 🧱
+                <span>ENGINEERING</span>
+                <AnimatedIcon
+                  icon={Layers}
+                  tone="danger"
+                  theme="light"
+                  size={20}
+                  color={KAYAN_COLORS.orange}
+                  capsule={false}
+                  glow={false}
+                  pulse={false}
+                  sheen={false}
+                  startFrame={fEng}
+                />
               </span>
               <span
                 style={{
