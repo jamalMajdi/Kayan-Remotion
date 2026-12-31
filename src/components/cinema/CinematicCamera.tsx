@@ -1,8 +1,9 @@
-import React, { useId } from "react";
+import React from "react";
 import { noise2D } from "@remotion/noise";
 import {
   AbsoluteFill,
   interpolate,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -46,7 +47,15 @@ export interface CinematicCameraProps {
   ambientAccentHex?: string;
   /** Secondary ambient orb color */
   ambientSecondaryHex?: string;
-  /** Ultra-subtle CPU-safe tiled SVG film grain overlay */
+  /** Optional override for primary ambient orb opacity */
+  ambientPrimaryOpacity?: number;
+  /** Optional override for secondary ambient orb opacity */
+  ambientSecondaryOpacity?: number;
+  /** Optional directional studio spotlight radial gradient */
+  spotlightGradient?: string;
+  /** Optional edge vignette radial gradient for cinematic depth */
+  vignetteGradient?: string;
+  /** Ultra-subtle CPU-safe pre-baked static PNG film grain overlay */
   enableFilmGrain?: boolean;
   /** Override grain opacity (0..0.1) */
   grainOpacity?: number;
@@ -61,10 +70,11 @@ export interface CinematicCameraProps {
 }
 
 /**
- * KAYAN Cinema v2.0 — CinematicCamera
+ * KAYAN Cinema v2.1 — CinematicCamera
  * Provides controlled slow zoom (1.0 -> 1.04), subtle CSS perspective,
- * deterministic `@remotion/noise` ambient lighting, and CPU-safe tiled film grain.
- * Every visual layer can be independently toggled without full-frame heavy CSS filters.
+ * directional studio spotlight & vignette depth, deterministic `@remotion/noise`
+ * ambient lighting, and ultra-fast pre-baked PNG tile film grain (zero per-frame
+ * SVG turbulence or full-viewport mixBlendMode overhead on Linux CPU).
  */
 export const CinematicCamera: React.FC<CinematicCameraProps> = ({
   children,
@@ -81,6 +91,10 @@ export const CinematicCamera: React.FC<CinematicCameraProps> = ({
   enableAmbientLight = true,
   ambientAccentHex = COLOR_PHILOSOPHY.accent.brand,
   ambientSecondaryHex = COLOR_PHILOSOPHY.accent.cta,
+  ambientPrimaryOpacity,
+  ambientSecondaryOpacity,
+  spotlightGradient,
+  vignetteGradient,
   enableFilmGrain = true,
   grainOpacity,
   seed = "kayan-cinema-cam",
@@ -91,7 +105,6 @@ export const CinematicCamera: React.FC<CinematicCameraProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames, width, height } = useVideoConfig();
-  const grainFilterId = useId().replace(/:/g, "");
 
   const presetConfig = CAMERA_PRESETS[preset];
   const motion = MOTION_INTENSITY[intensity];
@@ -139,9 +152,9 @@ export const CinematicCamera: React.FC<CinematicCameraProps> = ({
   const orb1Y = noise2D(`${seed}-o1y`, 0.3, nTime) * driftR;
   const orb2X = noise2D(`${seed}-o2x`, nTime, 1.7) * driftR;
   const orb2Y = noise2D(`${seed}-o2y`, 2.1, nTime) * driftR;
-  const orbSize = Math.round(Math.min(width, height) * 0.72);
+  const orbSize = Math.round(Math.min(width, height) * 0.76);
 
-  // 5. Lightweight tiled film grain (deterministic per-frame background offset; zero filter on scene children)
+  // 5. Fast CPU-safe tiled PNG film grain (pre-baked static tile, zero feTurbulence / mixBlendMode)
   const grainCadence = scaleFramesFrom30(FILM_GRAIN.stepEveryFramesAt30, fps);
   const grainStep = Math.floor(frame / Math.max(1, grainCadence));
   const grainShiftX = Math.round(
@@ -180,7 +193,20 @@ export const CinematicCamera: React.FC<CinematicCameraProps> = ({
         ...style,
       }}
     >
-      {/* Organic Ambient Lighting Layer (behind scene content, radial gradients only) */}
+      {/* Directional Studio Key-Light Spotlight Layer */}
+      {spotlightGradient && (
+        <div
+          aria-hidden="true"
+          style={{
+            pointerEvents: "none",
+            position: "absolute",
+            inset: 0,
+            background: spotlightGradient,
+          }}
+        />
+      )}
+
+      {/* Organic Ambient Lighting Layer (pure radial gradients — zero Gaussian blur pass) */}
       {enableAmbientLight && (
         <div
           aria-hidden="true"
@@ -194,25 +220,25 @@ export const CinematicCamera: React.FC<CinematicCameraProps> = ({
           <div
             style={{
               position: "absolute",
-              left: Math.round(-orbSize * 0.24 + orb1X),
-              top: Math.round(-orbSize * 0.16 + orb1Y),
+              left: Math.round(-orbSize * 0.26 + orb1X),
+              top: Math.round(-orbSize * 0.18 + orb1Y),
               width: orbSize,
               height: orbSize,
               borderRadius: "9999px",
-              opacity: ambientCfg.primaryOpacity,
-              background: `radial-gradient(circle, ${ambientAccentHex} 0%, transparent 70%)`,
+              opacity: ambientPrimaryOpacity ?? ambientCfg.primaryOpacity,
+              background: `radial-gradient(circle, ${ambientAccentHex} 0%, transparent 68%)`,
             }}
           />
           <div
             style={{
               position: "absolute",
-              right: Math.round(-orbSize * 0.24 + orb2X),
-              bottom: Math.round(-orbSize * 0.14 + orb2Y),
+              right: Math.round(-orbSize * 0.26 + orb2X),
+              bottom: Math.round(-orbSize * 0.16 + orb2Y),
               width: orbSize,
               height: orbSize,
               borderRadius: "9999px",
-              opacity: ambientCfg.secondaryOpacity,
-              background: `radial-gradient(circle, ${ambientSecondaryHex} 0%, transparent 70%)`,
+              opacity: ambientSecondaryOpacity ?? ambientCfg.secondaryOpacity,
+              background: `radial-gradient(circle, ${ambientSecondaryHex} 0%, transparent 68%)`,
             }}
           />
         </div>
@@ -228,50 +254,34 @@ export const CinematicCamera: React.FC<CinematicCameraProps> = ({
         {children}
       </AbsoluteFill>
 
-      {/* Ultra-Subtle Tiled SVG Film Grain (tiny tiled pattern, never filters scene content) */}
-      {enableFilmGrain && resolvedGrainOpacity > 0 && (
-        <svg
+      {/* Soft Edge Vignette for Cinematic Foreground Separation */}
+      {vignetteGradient && (
+        <div
           aria-hidden="true"
           style={{
             pointerEvents: "none",
             position: "absolute",
             inset: 0,
-            width: "100%",
-            height: "100%",
-            opacity: resolvedGrainOpacity,
-            mixBlendMode: theme === "dark" ? "overlay" : "multiply",
+            background: vignetteGradient,
           }}
-        >
-          <defs>
-            <filter id={`fg-${grainFilterId}`}>
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency={FILM_GRAIN.baseFrequency}
-                numOctaves={2}
-                stitchTiles="stitch"
-              />
-              <feColorMatrix type="saturate" values="0" />
-            </filter>
-            <pattern
-              id={`fgp-${grainFilterId}`}
-              width={FILM_GRAIN.tileSizePx}
-              height={FILM_GRAIN.tileSizePx}
-              patternUnits="userSpaceOnUse"
-              patternTransform={`translate(${grainShiftX}, ${grainShiftY})`}
-            >
-              <rect
-                width={FILM_GRAIN.tileSizePx}
-                height={FILM_GRAIN.tileSizePx}
-                filter={`url(#fg-${grainFilterId})`}
-              />
-            </pattern>
-          </defs>
-          <rect
-            width="100%"
-            height="100%"
-            fill={`url(#fgp-${grainFilterId})`}
-          />
-        </svg>
+        />
+      )}
+
+      {/* Ultra-Fast Pre-Baked PNG Film Grain Tile (zero SVG filter or mixBlendMode) */}
+      {enableFilmGrain && resolvedGrainOpacity > 0 && (
+        <div
+          aria-hidden="true"
+          style={{
+            pointerEvents: "none",
+            position: "absolute",
+            inset: 0,
+            opacity: resolvedGrainOpacity,
+            backgroundImage: `url("${staticFile(FILM_GRAIN.texturePath)}")`,
+            backgroundRepeat: "repeat",
+            backgroundSize: `${FILM_GRAIN.tileSizePx}px ${FILM_GRAIN.tileSizePx}px`,
+            backgroundPosition: `${grainShiftX}px ${grainShiftY}px`,
+          }}
+        />
       )}
     </AbsoluteFill>
   );

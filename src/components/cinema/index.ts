@@ -11,6 +11,7 @@ export {
   type MaskedTextProps,
   type UnderlineStyle,
 } from "./MaskedText";
+export { ParallaxLayer, type ParallaxLayerProps } from "./ParallaxLayer";
 export { SafeZoneOverlay, type SafeZoneOverlayProps } from "./SafeZoneOverlay";
 export {
   SmartWhipTransition,

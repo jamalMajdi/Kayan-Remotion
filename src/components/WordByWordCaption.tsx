@@ -45,6 +45,8 @@ interface WordByWordCaptionProps {
   captions: CaptionCue[];
   position?: CaptionPosition;
   theme?: "dark" | "light";
+  /** Safe-zone alignment ("platform" keeps vertical 9:16 captions strictly clear of right 15% Reels HUD) */
+  safeZoneMode?: "platform" | "symmetric";
 }
 
 /** Zero-Emoji sanitizer: removes any stray pictographic emoji from caption text */
@@ -125,6 +127,7 @@ export const WordByWordCaption: React.FC<WordByWordCaptionProps> = ({
   captions,
   position = "bottom",
   theme = "dark",
+  safeZoneMode = "platform",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -196,17 +199,29 @@ export const WordByWordCaption: React.FC<WordByWordCaptionProps> = ({
   });
   const topOffset =
     height === 1920 ? 220 : Math.max(zones.platformUi.top + 12, zones.captionZone.top);
-  const bottomOffset = height === 1920 ? 400 : Math.round(height * 0.21);
-  const horizontalInset = width === 1080 ? 90 : Math.round(width * 0.08);
-  const containerW = Math.max(320, width - horizontalInset * 2);
+  const bottomOffset = height === 1920 ? 430 : Math.round(height * 0.22);
+  const isPortraitRef = width === 1080 && height === 1920;
+  const leftOffset =
+    safeZoneMode === "platform" && isPortraitRef
+      ? zones.platformUi.left
+      : isPortraitRef
+        ? 90
+        : Math.round(width * 0.08);
+  const rightOffset =
+    safeZoneMode === "platform" && isPortraitRef
+      ? zones.platformUi.right
+      : isPortraitRef
+        ? 90
+        : Math.round(width * 0.08);
+  const containerW = Math.max(320, width - leftOffset - rightOffset);
 
   const containerStyle: React.CSSProperties =
     position === "top"
-      ? { top: topOffset, bottom: "auto", left: horizontalInset, width: containerW }
+      ? { top: topOffset, bottom: "auto", left: leftOffset, width: containerW }
       : {
           bottom: bottomOffset,
           top: "auto",
-          left: horizontalInset,
+          left: leftOffset,
           width: containerW,
         };
 
@@ -217,13 +232,13 @@ export const WordByWordCaption: React.FC<WordByWordCaptionProps> = ({
       style={containerStyle}
     >
       <div
-        className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1.5 rounded-[22px] px-[22px] py-[12px] text-center"
+        className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1.5 rounded-[22px] px-[20px] py-[11px] text-center"
         style={{
-          maxWidth: containerW - 10,
+          maxWidth: containerW - 8,
           fontFamily: KAYAN_FONTS.display,
-          fontSize: 44,
+          fontSize: 40,
           fontWeight: 900,
-          lineHeight: 1.42,
+          lineHeight: 1.4,
           unicodeBidi: "plaintext",
           background: isLight
             ? "rgba(255, 255, 255, 0.95)"

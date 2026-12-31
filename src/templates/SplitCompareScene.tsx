@@ -15,6 +15,7 @@ import {
   resolveKineticPacing,
   type SafeCaptionPlacement,
   type SafeZonePlatform,
+  type VisualMood,
 } from "../brand/tokens";
 import {
   SceneShell,
@@ -38,6 +39,7 @@ export interface CompareSide {
 
 export interface SplitCompareProps {
   theme?: SceneTheme;
+  mood?: VisualMood;
   stepBadge?: string;
   stepLabel?: string;
   title: string;
@@ -55,13 +57,15 @@ export interface SplitCompareProps {
 }
 
 /**
- * Template #2 (v2.0 Cinema Polish): SplitCompareScene
- * Minimalist StudioSurface comparison (Wrong vs Right) with AnimatedIcon headers,
- * MaskedText title, calm 85/15 color discipline, and clean sequential handoff
- * that keeps only one focal panel active at a time.
+ * Template #2 (v2.1 Visual Excellence): SplitCompareScene
+ * Choreographed spatial handoff that eliminates the empty bottom void:
+ * - Phase 1: Panel 1 ("wrong") enters vertically centered, owning 100% focal weight.
+ * - Phase 2: Panel 1 glides smoothly upward and softly dims as the VS hairline expands
+ *   and Panel 2 ("right") rises cleanly into the lower slot with a full reading hold.
  */
 export const SplitCompareScene: React.FC<SplitCompareProps> = ({
   theme = "dark",
+  mood,
   stepBadge,
   stepLabel,
   title,
@@ -88,9 +92,24 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
     durationInFrames: pacing.fastEntrance,
   });
 
-  const fWrong = Math.max(2, Math.round(durationInFrames * 0.06));
-  const fDiv = Math.round(durationInFrames * 0.44);
-  const fRight = Math.round(durationInFrames * 0.50);
+  // Tighter choreography so BOTH panels are fully settled for a long reading hold
+  const fWrong = Math.max(2, Math.round(durationInFrames * 0.05));
+  const fGlide = Math.round(durationInFrames * 0.36);
+  const fDiv = fGlide + Math.max(2, Math.round(pacing.transition * 0.4));
+  const fRight = fDiv + Math.max(2, Math.round(pacing.transition * 0.45));
+
+  // Smooth vertical glide: Panel 1 starts centered (+175px) -> glides cleanly to top slot (0px)
+  const glideU = interpolate(
+    frame,
+    [fGlide, fGlide + Math.max(7, pacing.fastEntrance)],
+    [0, 1],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: MOTION_EASING.expoOut,
+    }
+  );
+  const wrongOffsetY = interpolate(glideU, [0, 1], [170, 0]);
 
   const divU = interpolate(
     frame,
@@ -103,17 +122,17 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
     }
   );
   const vsSp = spring({
-    frame: Math.max(0, frame - (fDiv + 2)),
+    frame: Math.max(0, frame - (fDiv + 1)),
     fps,
     config: KAYAN_SPRINGS.cinemaTight,
     durationInFrames: pacing.fastEntrance,
   });
 
-  // Calmly dim wrong panel once the solution panel takes focal spotlight
+  // Gently dim top panel once solution takes spotlight
   const wrongDim = interpolate(
     frame,
     [fRight, fRight + pacing.fastEntrance],
-    [1, 0.72],
+    [1, 0.74],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
@@ -122,7 +141,8 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
     kind: "wrong" | "right",
     startF: number,
     spanF: number,
-    dimMultiplier: number
+    dimMultiplier: number,
+    extraTranslateY: number
   ) => {
     const isWrong = kind === "wrong";
     const accentColor = isWrong ? KAYAN_COLORS.error : KAYAN_COLORS.success;
@@ -132,11 +152,11 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
 
     const pts = side.points.slice(0, 4);
     const pointStep = Math.max(
-      4,
-      Math.round((spanF * 0.56) / Math.max(1, pts.length))
+      3,
+      Math.round((spanF * 0.48) / Math.max(1, pts.length))
     );
-    const fMetric = startF + Math.round(spanF * 0.55);
-    const fNote = startF + Math.round(spanF * 0.72);
+    const fMetric = startF + Math.round(spanF * 0.42);
+    const fNote = startF + Math.round(spanF * 0.62);
     const metricSp = spring({
       frame: Math.max(0, frame - fMetric),
       fps,
@@ -151,30 +171,39 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
     );
 
     return (
-      <div style={{ flex: 1, display: "flex", opacity: dimMultiplier }}>
+      <div
+        style={{
+          width: "100%",
+          opacity: dimMultiplier,
+          transform:
+            Math.abs(extraTranslateY) > 0.1
+              ? `translate3d(0, ${extraTranslateY.toFixed(1)}px, 0)`
+              : undefined,
+        }}
+      >
         <StudioSurface
           theme={theme}
           accent={surfaceAccent}
           animateEntrance
           delayFrames={startF}
           durationFrames={pacing.fastEntrance}
-          padding="24px 30px"
+          padding="22px 26px"
           sheen={!isWrong}
           style={{
-            flex: 1,
+            width: "100%",
             display: "flex",
             flexDirection: "column",
-            justifyContent: "space-between",
+            gap: 14,
           }}
         >
           {/* Panel Header */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5">
               <AnimatedIcon
                 icon={SideIcon}
                 tone={tone}
                 theme={theme}
-                size={30}
+                size={28}
                 capsule
                 glow
                 pulse={false}
@@ -185,7 +214,7 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
               <span
                 style={{
                   fontFamily: KAYAN_FONTS.display,
-                  fontSize: 40,
+                  fontSize: 36,
                   fontWeight: 900,
                   color: neutral.ink,
                 }}
@@ -196,14 +225,14 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
 
             <span
               dir="ltr"
-              className="whitespace-nowrap rounded-full px-5 py-1.5"
+              className="whitespace-nowrap rounded-full px-4 py-1"
               style={{
                 opacity: interpolate(frame, [fMetric, fMetric + 6], [0, 1], {
                   extrapolateLeft: "clamp",
                   extrapolateRight: "clamp",
                 }),
-                transform: `scale(${(0.84 + 0.16 * metricSp).toFixed(4)})`,
-                background: `${accentColor}1E`,
+                transform: `scale(${(0.86 + 0.14 * metricSp).toFixed(4)})`,
+                background: `${accentColor}1C`,
                 border: `1.5px solid ${accentColor}99`,
                 color: isLight
                   ? isWrong
@@ -213,7 +242,7 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
                     ? "#FDA4AF"
                     : "#86EFAC",
                 fontFamily: KAYAN_FONTS.mono,
-                fontSize: 25,
+                fontSize: 23,
                 fontWeight: 800,
               }}
             >
@@ -221,27 +250,27 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
             </span>
           </div>
 
-          {/* Progressive Bullet Points (calm neutral chips) */}
-          <div className="my-3 flex flex-col gap-3">
+          {/* Progressive Bullet Points */}
+          <div className="flex flex-col gap-2.5">
             {pts.map((pt, i) => {
-              const pStart = startF + 5 + i * pointStep;
+              const pStart = startF + 4 + i * pointStep;
               const pSp = spring({
                 frame: Math.max(0, frame - pStart),
                 fps,
                 config: KAYAN_SPRINGS.cinemaTight,
                 durationInFrames: pacing.fastEntrance,
               });
-              const pOp = interpolate(frame, [pStart, pStart + 6], [0, 1], {
+              const pOp = interpolate(frame, [pStart, pStart + 5], [0, 1], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",
               });
               return (
                 <div
                   key={i}
-                  className="flex items-center gap-3.5 rounded-2xl px-5 py-2.5"
+                  className="flex items-center gap-3 rounded-2xl px-4 py-2.5"
                   style={{
                     opacity: pOp,
-                    transform: `translate3d(${((1 - pSp) * (isWrong ? 22 : -22)).toFixed(1)}px, 0, 0)`,
+                    transform: `translate3d(${((1 - pSp) * (isWrong ? 20 : -20)).toFixed(1)}px, 0, 0)`,
                     background: neutral.surfaceSubtle,
                     border: `1px solid ${neutral.hairline}`,
                   }}
@@ -253,10 +282,10 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
                   <span
                     style={{
                       fontFamily: KAYAN_FONTS.display,
-                      fontSize: 33,
+                      fontSize: 31,
                       fontWeight: 700,
                       color: neutral.ink,
-                      lineHeight: 1.38,
+                      lineHeight: 1.36,
                     }}
                   >
                     {pt}
@@ -271,9 +300,9 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
             <div
               style={{
                 opacity: noteOp,
-                transform: `translate3d(0, ${((1 - noteOp) * 10).toFixed(1)}px, 0)`,
+                transform: `translate3d(0, ${((1 - noteOp) * 8).toFixed(1)}px, 0)`,
                 fontFamily: KAYAN_FONTS.display,
-                fontSize: 28,
+                fontSize: 26,
                 fontWeight: 700,
                 color: neutral.inkMuted,
               }}
@@ -287,11 +316,13 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
   };
 
   const effectiveCaptionPos: SafeCaptionPlacement =
-    captionPosition ?? (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
+    captionPosition ??
+    (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
 
   return (
     <SceneShell
       theme={theme}
+      mood={mood}
       accentHex={COLOR_PHILOSOPHY.accent.brand}
       cameraPreset="subtle"
       showSafeZones={showSafeZones}
@@ -307,10 +338,10 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
       >
         {/* Header */}
         <div
-          className="flex w-full flex-col items-center gap-2.5 text-center"
+          className="flex w-full flex-col items-center gap-2 text-center"
           style={{
             opacity: Math.min(1, frame / Math.max(4, pacing.fastEntrance)),
-            transform: `translate3d(0, ${((1 - headSp) * -18).toFixed(1)}px, 0)`,
+            transform: `translate3d(0, ${((1 - headSp) * -16).toFixed(1)}px, 0)`,
           }}
         >
           <StepBadgePill
@@ -322,9 +353,9 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
             as="h2"
             text={title}
             theme={theme}
-            fontSize={74}
+            fontSize={68}
             fontWeight={900}
-            lineHeight={1.22}
+            lineHeight={1.2}
             delayFrames={2}
             durationFrames={pacing.fastEntrance}
           />
@@ -333,7 +364,7 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
               className="m-0"
               style={{
                 fontFamily: KAYAN_FONTS.display,
-                fontSize: 36,
+                fontSize: 33,
                 fontWeight: 600,
                 color: neutral.inkMuted,
               }}
@@ -343,18 +374,19 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
           )}
         </div>
 
-        {/* Top/Bottom Sequential Comparison Arena */}
-        <div className="mt-4 flex w-full flex-1 flex-col justify-between gap-4">
+        {/* Choreographed Centered-to-Split Comparison Arena */}
+        <div className="mt-3 flex w-full flex-1 flex-col items-center justify-center gap-3.5">
           {renderPanel(
             wrong,
             "wrong",
             fWrong,
-            Math.max(18, fDiv - fWrong),
-            wrongDim
+            Math.max(14, fGlide - fWrong),
+            wrongDim,
+            wrongOffsetY
           )}
 
-          {/* Restrained Hairline Divider + VS Pill */}
-          <div className="relative flex h-[50px] w-full items-center justify-center">
+          {/* Hairline VS Divider */}
+          <div className="relative flex h-[44px] w-full items-center justify-center">
             <div
               className="absolute inset-x-0 h-[2px] rounded-full"
               style={{
@@ -365,13 +397,15 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
             />
             <div
               dir="ltr"
-              className="relative z-10 flex h-[48px] w-[84px] items-center justify-center rounded-full"
+              className="relative z-10 flex h-[44px] w-[78px] items-center justify-center rounded-full"
               style={{
-                background: isLight ? "#FFFFFF" : COLOR_PHILOSOPHY.neutral.dark.canvasAlt,
+                background: isLight
+                  ? "#FFFFFF"
+                  : COLOR_PHILOSOPHY.neutral.dark.canvasAlt,
                 border: `1.5px solid ${COLOR_PHILOSOPHY.accent.brand}`,
                 color: neutral.ink,
                 fontFamily: KAYAN_FONTS.mono,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: 900,
                 opacity: divU,
                 transform: `scale(${(0.75 + 0.25 * vsSp).toFixed(4)})`,
@@ -385,8 +419,9 @@ export const SplitCompareScene: React.FC<SplitCompareProps> = ({
             right,
             "right",
             fRight,
-            Math.max(20, durationInFrames - fRight - 4),
-            1
+            Math.max(18, Math.round((durationInFrames - fRight) * 0.72)),
+            1,
+            0
           )}
         </div>
       </div>

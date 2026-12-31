@@ -48,6 +48,8 @@ import {
   HookKineticScene,
   OutroBrandScene,
   SplitCompareScene,
+  StatChartScene,
+  VisualShowcaseScene,
 } from "../templates";
 
 /**
@@ -363,13 +365,64 @@ const IntegratedMobileScenarioScene: React.FC = () => {
 export interface StudioTemplatesSmokeProps {
   /** Optional QA SafeZoneOverlay check toggle (defaults strictly to false) */
   showSafeZones?: boolean;
+  /** Optional verification mode: "cinema" (default 6-scene smoke) or "showcase" (VisualShowcase + StatChart QA) */
+  mode?: "cinema" | "showcase";
 }
 
 export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
   showSafeZones = false,
+  mode = "cinema",
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  if (mode === "showcase") {
+    const showStat = frame >= 180;
+    return (
+      <AbsoluteFill
+        dir="rtl"
+        style={{ backgroundColor: KAYAN_COLORS.void, overflow: "hidden" }}
+      >
+        {showStat ? (
+          <StatChartScene
+            theme="light"
+            stepBadge="06"
+            stepLabel="النتائج"
+            title="قفزة سرعة الإنتاج"
+            toValue={82}
+            prefix="+"
+            suffix="%"
+            metricLabel="تحسّن كفاءة الإخراج"
+            bars={[
+              { label: "يدوي", valueLabel: "25%", pct: 28, color: KAYAN_COLORS.error },
+              { label: "قوالب", valueLabel: "64%", pct: 64, color: KAYAN_COLORS.purple },
+              { label: "كيان v2.1", valueLabel: "96%", pct: 96, color: KAYAN_COLORS.success },
+            ]}
+            insight="رندر أسرع وأوضح على Linux CPU"
+            topClearancePx={TOP_CLEARANCE}
+          />
+        ) : (
+          <VisualShowcaseScene
+            theme="dark"
+            stepBadge="03"
+            stepLabel="الواجهات"
+            title="عرض تطبيقات كيان"
+            items={[
+              { label: "لوحة تحليلات كيان", tag: "DASHBOARD", accent: KAYAN_COLORS.purple },
+              { label: "شعار وهوية كيان", tag: "BRAND UI", imagePath: KAYAN_BRAND.lockup, accent: KAYAN_COLORS.orange },
+            ]}
+            topClearancePx={TOP_CLEARANCE}
+          />
+        )}
+        <ProgressBar theme={showStat ? "light" : "dark"} />
+        <SafeZoneOverlay
+          showSafeZones={showSafeZones}
+          platform="reels"
+          captionPosition="top"
+        />
+      </AbsoluteFill>
+    );
+  }
 
   // Light theme during Scene 2 (frames 59..120) and Scene 4 (frames 179..238)
   const activeTheme: "dark" | "light" =
@@ -488,6 +541,7 @@ export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
             nodes={[
               {
                 title: "نظام التصميم المركزي",
+                subtitle: "ألوان 85/15 ومزاج بصري موحّد",
                 tag: "TOKENS v2",
                 accent: KAYAN_COLORS.purple,
                 icon: Layers,
@@ -495,6 +549,7 @@ export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
               },
               {
                 title: "مكونات سينمائية حتمية",
+                subtitle: "حركة دقيقة وعمق Parallax",
                 tag: "CINEMA UI",
                 accent: KAYAN_COLORS.info,
                 icon: Cpu,
@@ -502,6 +557,7 @@ export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
               },
               {
                 title: "مزج بث ورندر سحابي",
+                subtitle: "توافق Linux CPU و-1.5 dBTP",
                 tag: "CLOUD MP4",
                 accent: KAYAN_COLORS.orange,
                 icon: Database,

@@ -361,7 +361,7 @@ const HookUsersCrashScene: React.FC = () => {
   const accentHex = isCrashed ? KAYAN_COLORS.error : KAYAN_COLORS.purple;
 
   return (
-    <SceneShell theme="dark" accentHex={accentHex}>
+    <SceneShell theme="dark" accentHex={accentHex} enableCameraZoom={false}>
       <div
         className="flex h-full w-full flex-col items-center justify-between text-center"
         style={{

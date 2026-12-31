@@ -37,7 +37,7 @@ export const SceneCommentLight: React.FC = () => {
   });
 
   return (
-    <LightContrastFrame>
+    <LightContrastFrame enableCameraZoom={false} safeZoneMode="symmetric">
       <div
         className="flex w-full flex-col items-center justify-center gap-12"
         style={{

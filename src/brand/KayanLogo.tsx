@@ -58,15 +58,15 @@ export const KayanLogo: React.FC<KayanLogoProps> = ({
         height: outerRingSize,
       }}
     >
-      {/* Ambient Brand Aura */}
+      {/* Ambient Brand Aura (multi-stop radial gradient — zero heavy blur pass) */}
       <div
         className="pointer-events-none absolute rounded-full"
         style={{
-          inset: -24,
-          background: `radial-gradient(circle, rgba(108,58,237,0.52) 0%, rgba(225,75,34,0.30) 48%, transparent 72%)`,
-          filter: "blur(42px)",
+          inset: -64,
+          background:
+            "radial-gradient(circle, rgba(108,58,237,0.40) 0%, rgba(225,75,34,0.20) 38%, rgba(108,58,237,0.06) 60%, transparent 74%)",
           opacity: glowPulse * Math.min(1, localFrame / 14),
-          transform: `scale(${0.92 + Math.sin(t * 2.6) * 0.08})`,
+          transform: `scale(${0.92 + Math.sin(t * 2.6) * 0.06})`,
         }}
       />
 

@@ -44,6 +44,13 @@ export const KAYAN_COLORS = {
 export type CinemaTheme = "dark" | "light";
 export type CinemaTone = "brand" | "danger" | "success" | "neutral";
 export type MotionIntensity = "subtle" | "balanced" | "energetic";
+export type VisualMood =
+  | "cinematic-dark"
+  | "premium-light"
+  | "tech-env"
+  | "editorial-minimal"
+  | "ad-impact";
+export type SafeZoneMode = "platform" | "symmetric";
 
 /* ============================================================================
  * 2. COLOR PHILOSOPHY v2.0 — 85% Calm Neutrals / 15% Restrained Brand Accent
@@ -557,12 +564,97 @@ export const AMBIENT_LIGHTING = {
 } as const;
 
 export const FILM_GRAIN = {
-  darkOpacity: 0.032,
-  lightOpacity: 0.020,
-  tileSizePx: 140,
+  darkOpacity: 0.036,
+  lightOpacity: 0.022,
+  tileSizePx: 128,
+  texturePath: "textures/film-grain-128.png",
   baseFrequency: 0.78,
   stepEveryFramesAt30: 2,
 } as const;
+
+export interface VisualMoodSpec {
+  canvas: string;
+  spotlight: string;
+  vignette: string;
+  pattern: "grid" | "dots" | "coordinates" | "none";
+  patternOpacity: number;
+  ambientPrimaryOpacity: number;
+  ambientSecondaryOpacity: number;
+  showDiagonalAccents: boolean;
+  showLightRibbons: boolean;
+}
+
+/**
+ * KAYAN v2.1 Reusable Visual Treatments (Mood Presets)
+ * Gives different scene types distinct creative atmosphere while preserving KAYAN identity.
+ */
+export const VISUAL_MOODS: Record<VisualMood, VisualMoodSpec> = {
+  "cinematic-dark": {
+    canvas: "#090B11",
+    spotlight:
+      "radial-gradient(ellipse 74% 52% at 50% 24%, rgba(108,58,237,0.16) 0%, rgba(15,23,42,0.06) 55%, transparent 100%)",
+    vignette:
+      "radial-gradient(ellipse 84% 78% at 50% 50%, transparent 56%, rgba(0,0,0,0.52) 100%)",
+    pattern: "grid",
+    patternOpacity: 0.032,
+    ambientPrimaryOpacity: 0.18,
+    ambientSecondaryOpacity: 0.12,
+    showDiagonalAccents: true,
+    showLightRibbons: false,
+  },
+  "premium-light": {
+    canvas: "#F8FAFC",
+    spotlight:
+      "radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255,255,255,0.95) 0%, rgba(241,245,249,0.35) 60%, transparent 100%)",
+    vignette:
+      "radial-gradient(ellipse 88% 82% at 50% 50%, transparent 62%, rgba(15,23,42,0.06) 100%)",
+    pattern: "dots",
+    patternOpacity: 0.52,
+    ambientPrimaryOpacity: 0.08,
+    ambientSecondaryOpacity: 0.06,
+    showDiagonalAccents: false,
+    showLightRibbons: true,
+  },
+  "tech-env": {
+    canvas: "#070C15",
+    spotlight:
+      "radial-gradient(ellipse 70% 48% at 50% 30%, rgba(56,189,248,0.14) 0%, rgba(108,58,237,0.08) 52%, transparent 100%)",
+    vignette:
+      "radial-gradient(ellipse 82% 76% at 50% 50%, transparent 52%, rgba(2,6,14,0.62) 100%)",
+    pattern: "coordinates",
+    patternOpacity: 0.055,
+    ambientPrimaryOpacity: 0.16,
+    ambientSecondaryOpacity: 0.10,
+    showDiagonalAccents: false,
+    showLightRibbons: false,
+  },
+  "editorial-minimal": {
+    canvas: "#0A0C12",
+    spotlight:
+      "radial-gradient(ellipse 66% 48% at 50% 42%, rgba(108,58,237,0.14) 0%, rgba(225,75,34,0.06) 46%, transparent 100%)",
+    vignette:
+      "radial-gradient(ellipse 80% 76% at 50% 50%, transparent 50%, rgba(0,0,0,0.58) 100%)",
+    pattern: "none",
+    patternOpacity: 0,
+    ambientPrimaryOpacity: 0.12,
+    ambientSecondaryOpacity: 0.08,
+    showDiagonalAccents: false,
+    showLightRibbons: false,
+  },
+  "ad-impact": {
+    canvas: "#08090F",
+    spotlight:
+      "radial-gradient(ellipse 68% 52% at 50% 36%, rgba(108,58,237,0.24) 0%, rgba(225,75,34,0.12) 48%, transparent 82%)",
+    vignette:
+      "radial-gradient(ellipse 78% 74% at 50% 50%, transparent 48%, rgba(0,0,0,0.64) 100%)",
+    pattern: "grid",
+    patternOpacity: 0.028,
+    ambientPrimaryOpacity: 0.22,
+    ambientSecondaryOpacity: 0.16,
+    showDiagonalAccents: true,
+    showLightRibbons: false,
+  },
+};
 
 export const CAMERA_PRESETS = {
   static: {

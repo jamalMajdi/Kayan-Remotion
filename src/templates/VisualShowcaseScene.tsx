@@ -1,4 +1,5 @@
 import React from "react";
+import { Activity, CheckCircle2, Layers, Sparkles } from "lucide-react";
 import {
   Img,
   interpolate,
@@ -7,75 +8,283 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { KAYAN_COLORS, KAYAN_FONTS, KAYAN_SPRINGS } from "../brand/tokens";
+import {
+  COLOR_PHILOSOPHY,
+  KAYAN_COLORS,
+  KAYAN_FONTS,
+  KAYAN_SPRINGS,
+  resolveKineticPacing,
+  type SafeCaptionPlacement,
+  type SafeZonePlatform,
+  type VisualMood,
+} from "../brand/tokens";
 import {
   SceneShell,
   StepBadgePill,
   type SceneTheme,
 } from "../components/SceneShell";
+import {
+  AnimatedIcon,
+  DeviceFrame,
+  MaskedText,
+  ParallaxLayer,
+  type DeviceFrameVariant,
+} from "../components/cinema";
 
 export interface ShowcaseItem {
   label: string;
   tag: string;
-  /** Path inside `public/` loaded via `staticFile(imagePath)`. Optional vector mockup fallback if omitted. */
+  /** Path inside `public/` loaded via `staticFile(imagePath)`. Optional rich dashboard mockup fallback if omitted. */
   imagePath?: string;
+  /** Image fit mode inside the device viewport (default "contain" prevents cropping logos/UI) */
+  imageFit?: "contain" | "cover";
   accent?: string;
+  /** Optional device shell style (defaults to "browser") */
+  deviceVariant?: DeviceFrameVariant;
 }
 
 export interface VisualShowcaseProps {
   theme?: SceneTheme;
+  mood?: VisualMood;
   stepBadge?: string;
   stepLabel?: string;
   title: string;
   subtext?: string;
   items: ShowcaseItem[];
   captionClearance?: boolean;
+  /** Optional top clearance in px when top captions are active */
+  topClearancePx?: number;
+  /** Optional QA SafeZone overlay (false by default) */
+  showSafeZones?: boolean;
+  safeZonePlatform?: SafeZonePlatform;
+  captionPosition?: SafeCaptionPlacement;
 }
 
+const RichFallbackDashboard: React.FC<{
+  label: string;
+  tag: string;
+  accent: string;
+  isLight: boolean;
+}> = ({ label, tag, accent, isLight }) => {
+  const ink = isLight ? COLOR_PHILOSOPHY.neutral.light.ink : "#F8FAFC";
+  const muted = isLight ? COLOR_PHILOSOPHY.neutral.light.inkMuted : "#94A3B8";
+  const cardBg = isLight ? "rgba(15, 23, 42, 0.04)" : "rgba(255, 255, 255, 0.045)";
+  const hairline = isLight ? "rgba(15, 23, 42, 0.09)" : "rgba(255, 255, 255, 0.09)";
+
+  return (
+    <div
+      dir="rtl"
+      className="flex h-full w-full flex-col justify-between p-5"
+      style={{ background: isLight ? "#F8FAFC" : "#0B0F19" }}
+    >
+      {/* Top KPI Row */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl"
+            style={{
+              background: `${accent}22`,
+              border: `1.5px solid ${accent}66`,
+            }}
+          >
+            <Activity size={22} color={accent} />
+          </span>
+          <div className="flex flex-col text-right">
+            <span
+              style={{
+                fontFamily: KAYAN_FONTS.display,
+                fontSize: 24,
+                fontWeight: 900,
+                color: ink,
+              }}
+            >
+              {label}
+            </span>
+            <span
+              dir="ltr"
+              style={{
+                fontFamily: KAYAN_FONTS.mono,
+                fontSize: 15,
+                fontWeight: 700,
+                color: muted,
+                textAlign: "right",
+              }}
+            >
+              {tag} · ACTIVE
+            </span>
+          </div>
+        </div>
+        <span
+          dir="ltr"
+          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1"
+          style={{
+            background: "rgba(34, 197, 94, 0.14)",
+            border: "1px solid rgba(34, 197, 94, 0.48)",
+            color: isLight ? "#15803D" : "#86EFAC",
+            fontFamily: KAYAN_FONTS.mono,
+            fontSize: 16,
+            fontWeight: 800,
+          }}
+        >
+          <CheckCircle2 size={15} />
+          <span>99.9%</span>
+        </span>
+      </div>
+
+      {/* 3 Mini Metric Tiles */}
+      <div className="my-3 grid grid-cols-3 gap-3">
+        {[
+          { k: "LATENCY", v: "18ms", pct: 86 },
+          { k: "UPTIME", v: "99.9%", pct: 98 },
+          { k: "SCORE", v: "A+", pct: 92 },
+        ].map((m, idx) => (
+          <div
+            key={idx}
+            dir="ltr"
+            className="flex flex-col gap-1.5 rounded-2xl p-3.5"
+            style={{ background: cardBg, border: `1px solid ${hairline}` }}
+          >
+            <span
+              style={{
+                fontFamily: KAYAN_FONTS.mono,
+                fontSize: 13,
+                fontWeight: 700,
+                color: muted,
+              }}
+            >
+              {m.k}
+            </span>
+            <span
+              style={{
+                fontFamily: KAYAN_FONTS.mono,
+                fontSize: 26,
+                fontWeight: 900,
+                color: idx === 0 ? accent : ink,
+              }}
+            >
+              {m.v}
+            </span>
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full"
+              style={{ background: hairline }}
+            >
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${m.pct}%`,
+                  background: idx === 0 ? accent : KAYAN_COLORS.success,
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Bottom Status Strip */}
+      <div
+        className="flex items-center justify-between rounded-xl px-4 py-2.5"
+        style={{ background: cardBg, border: `1px solid ${hairline}` }}
+      >
+        <div className="flex items-center gap-2">
+          <Layers size={18} color={accent} />
+          <span
+            style={{
+              fontFamily: KAYAN_FONTS.display,
+              fontSize: 20,
+              fontWeight: 700,
+              color: ink,
+            }}
+          >
+            بنية جاهزة للإنتاج السحابي
+          </span>
+        </div>
+        <span
+          dir="ltr"
+          style={{
+            fontFamily: KAYAN_FONTS.mono,
+            fontSize: 15,
+            fontWeight: 800,
+            color: accent,
+          }}
+        >
+          v2.1 READY
+        </span>
+      </div>
+    </div>
+  );
+};
+
 /**
- * Template #3: VisualShowcaseScene
- * Showcases 1–3 real screenshots/UI frames inside sleek browser windows
- * with gentle 3D perspective tilt, progressive spring pop-in, and sequential Spotlight.
+ * Template #3 (v2.1 Visual Excellence): VisualShowcaseScene
+ * Upgraded from legacy v1.0 to full Cinema v2.1:
+ * - "ad-impact" / "premium-light" studio mood + MaskedText headline.
+ * - Real DeviceFrame presentation with 3D perspective & sequential focal spotlight.
+ * - High-craft dashboard UI fallback when `imagePath` is omitted (zero flat gray wireframes).
  */
 export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
   theme = "dark",
+  mood,
   stepBadge,
   stepLabel,
   title,
   subtext,
   items,
   captionClearance = false,
+  topClearancePx = 0,
+  showSafeZones = false,
+  safeZonePlatform = "reels",
+  captionPosition,
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const t = frame / fps;
   const isLight = theme === "light";
+  const neutral = COLOR_PHILOSOPHY.neutral[theme];
+  const pacing = resolveKineticPacing(fps);
 
   const cards = items.slice(0, 3);
-  const headSp = spring({ frame, fps, config: KAYAN_SPRINGS.snappy });
+  const headSp = spring({
+    frame,
+    fps,
+    config: KAYAN_SPRINGS.cinemaTight,
+    durationInFrames: pacing.fastEntrance,
+  });
 
-  // Sequential Spotlight across the cards
   const spotStart = Math.round(durationInFrames * 0.34);
   const spotSpan = Math.max(
-    18,
-    Math.round((durationInFrames - spotStart - 10) / Math.max(1, cards.length))
+    pacing.fastEntrance,
+    Math.round((durationInFrames - spotStart - 6) / Math.max(1, cards.length))
   );
 
+  const effectiveCaptionPos: SafeCaptionPlacement =
+    captionPosition ??
+    (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
+
+  const resolvedMood: VisualMood =
+    mood ?? (isLight ? "premium-light" : "ad-impact");
+
   return (
-    <SceneShell theme={theme} accentHex={KAYAN_COLORS.purpleHi}>
+    <SceneShell
+      theme={theme}
+      mood={resolvedMood}
+      accentHex={COLOR_PHILOSOPHY.accent.brand}
+      cameraPreset="subtle"
+      showSafeZones={showSafeZones}
+      safeZonePlatform={safeZonePlatform}
+      captionPosition={effectiveCaptionPos}
+    >
       <div
         className="flex h-full w-full flex-col items-center justify-between py-2"
         style={{
+          paddingTop: topClearancePx > 0 ? topClearancePx : undefined,
           paddingBottom: captionClearance ? 170 : 16,
-          perspective: 1400,
         }}
       >
         {/* Header */}
         <div
-          className="flex w-full flex-col items-center gap-2.5 text-center"
+          className="flex w-full flex-col items-center gap-2 text-center"
           style={{
-            opacity: Math.min(1, frame / 10),
-            transform: `translate3d(0, ${((1 - headSp) * -28).toFixed(1)}px, 0)`,
+            opacity: Math.min(1, frame / Math.max(4, pacing.fastEntrance)),
+            transform: `translate3d(0, ${((1 - headSp) * -16).toFixed(1)}px, 0)`,
           }}
         >
           <StepBadgePill
@@ -83,26 +292,24 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
             stepLabel={stepLabel}
             theme={theme}
           />
-          <h2
-            className="m-0"
-            style={{
-              fontFamily: KAYAN_FONTS.display,
-              fontSize: 80,
-              fontWeight: 900,
-              lineHeight: 1.18,
-              color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
-            }}
-          >
-            {title}
-          </h2>
+          <MaskedText
+            as="h2"
+            text={title}
+            theme={theme}
+            fontSize={68}
+            fontWeight={900}
+            lineHeight={1.2}
+            delayFrames={2}
+            durationFrames={pacing.fastEntrance}
+          />
           {subtext && (
             <p
               className="m-0"
               style={{
                 fontFamily: KAYAN_FONTS.display,
-                fontSize: 38,
+                fontSize: 33,
                 fontWeight: 600,
-                color: isLight ? KAYAN_COLORS.lightMuted : KAYAN_COLORS.muted,
+                color: neutral.inkMuted,
               }}
             >
               {subtext}
@@ -110,23 +317,10 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
           )}
         </div>
 
-        {/* Showcase Cards Arena */}
-        <div
-          className="mt-5 flex w-full flex-1 flex-col items-center justify-center gap-6"
-          style={{ transformStyle: "preserve-3d" }}
-        >
+        {/* Showcase DeviceFrames Arena */}
+        <div className="mt-3 flex w-full flex-1 flex-col items-center justify-center gap-5">
           {cards.map((item, i) => {
-            const enterF = Math.round(fps * (0.14 + i * 0.22));
-            const sp = spring({
-              frame: Math.max(0, frame - enterF),
-              fps,
-              config: KAYAN_SPRINGS.snappy,
-            });
-            const op = interpolate(frame, [enterF, enterF + 10], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            });
-
+            const enterF = Math.max(2, Math.round(pacing.fastEntrance * (0.4 + i * 0.7)));
             const s0 = spotStart + i * spotSpan;
             const s1 = s0 + spotSpan;
             const isSpot =
@@ -135,8 +329,8 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
               (i === cards.length - 1 || frame < s1);
             const anySpot = cards.length > 1 && frame >= spotStart;
 
-            const spotScale = isSpot ? 1.04 : anySpot ? 0.96 : 1.0;
-            const spotOpacity = isSpot ? 1 : anySpot ? 0.66 : 1;
+            const spotScale = isSpot ? 1.025 : anySpot ? 0.96 : 1.0;
+            const spotOpacity = isSpot ? 1 : anySpot ? 0.68 : 1;
             const accent =
               item.accent ||
               (i === 0
@@ -145,151 +339,94 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
                   ? KAYAN_COLORS.orange
                   : KAYAN_COLORS.info);
 
-            const tiltY = (i % 2 === 0 ? -4 : 4) + Math.sin(t * 2.2 + i) * 1.8;
-            const cardHeight =
-              cards.length === 1 ? 660 : cards.length === 2 ? 430 : 286;
+            const frameH =
+              cards.length === 1 ? 560 : cards.length === 2 ? 350 : 250;
 
             return (
-              <div
+              <ParallaxLayer
                 key={i}
-                className="relative flex w-full flex-col overflow-hidden rounded-[26px]"
+                depth={i === 0 ? 0.16 : 0.28}
+                travelY={16}
                 style={{
-                  height: cardHeight,
-                  opacity: op * spotOpacity,
-                  background: isLight ? "#FFFFFF" : "rgba(15, 20, 25, 0.95)",
-                  border: isSpot
-                    ? `3px solid ${KAYAN_COLORS.orangeHi}`
-                    : isLight
-                      ? "2px solid rgba(15, 23, 42, 0.12)"
-                      : "2px solid rgba(255, 255, 255, 0.16)",
-                  boxShadow: isSpot
-                    ? "0 30px 80px rgba(108,58,237,0.42), 0 0 36px rgba(225,75,34,0.34)"
-                    : isLight
-                      ? "0 20px 54px rgba(15, 23, 42, 0.12)"
-                      : "0 24px 64px rgba(0, 0, 0, 0.72)",
-                  transform: `translate3d(0, ${((1 - sp) * 60).toFixed(1)}px, 0) rotateY(${tiltY.toFixed(2)}deg) scale(${((0.86 + 0.14 * sp) * spotScale).toFixed(4)})`,
+                  width: "100%",
+                  display: "flex",
+                  justifyContent: "center",
+                  opacity: spotOpacity,
+                  transform: `scale(${spotScale.toFixed(4)})`,
                 }}
               >
-                {/* Sleek Browser Chrome Bar */}
-                <div
-                  dir="rtl"
-                  className="flex h-[54px] shrink-0 items-center justify-between px-5"
-                  style={{
-                    background: isLight
-                      ? "#F1F5F9"
-                      : "rgba(255, 255, 255, 0.05)",
-                    borderBottom: isLight
-                      ? "1px solid rgba(15, 23, 42, 0.08)"
-                      : "1px solid rgba(255, 255, 255, 0.10)",
-                  }}
+                <DeviceFrame
+                  variant={item.deviceVariant ?? "browser"}
+                  theme={theme}
+                  url={item.label}
+                  badge={item.tag}
+                  width={828}
+                  height={frameH}
+                  perspective3D
+                  rotateXDeg={2.2}
+                  rotateYDeg={i % 2 === 0 ? -2.8 : 2.8}
+                  enterDelayFrames={enterF}
+                  enterDurationFrames={pacing.fastEntrance}
                 >
-                  <div className="flex items-center gap-3">
-                    <span
-                      style={{
-                        fontFamily: KAYAN_FONTS.display,
-                        fontSize: 28,
-                        fontWeight: 800,
-                        color: isLight ? KAYAN_COLORS.lightInk : "#FFFFFF",
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                    <span
-                      dir="ltr"
-                      className="rounded-full px-3.5 py-0.5"
-                      style={{
-                        background: `${accent}22`,
-                        border: `1px solid ${accent}88`,
-                        color: isLight ? accent : "#FFFFFF",
-                        fontFamily: KAYAN_FONTS.mono,
-                        fontSize: 20,
-                        fontWeight: 800,
-                      }}
-                    >
-                      {item.tag}
-                    </span>
-                  </div>
-                  <div dir="ltr" className="flex items-center gap-2">
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#F43F5E]" />
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#F59E0B]" />
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#22C55E]" />
-                  </div>
-                </div>
-
-                {/* Image / Device Viewport */}
-                <div className="relative flex-1 overflow-hidden">
                   {item.imagePath ? (
-                    <Img
-                      src={staticFile(item.imagePath)}
+                    <div
+                      className="relative flex h-full w-full items-center justify-center"
                       style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        display: "block",
+                        background: isLight ? "#FFFFFF" : "#0A0B10",
+                        padding: item.imageFit === "cover" ? 0 : "20px 28px 44px",
                       }}
-                    />
-                  ) : (
-                    <svg
-                      viewBox="0 0 860 320"
-                      className="h-full w-full"
-                      preserveAspectRatio="xMidYMid meet"
-                      style={{ background: isLight ? "#F8FAFC" : "#0B1018" }}
                     >
-                      <rect
-                        width="860"
-                        height="320"
-                        fill={isLight ? "#F8FAFC" : "#0B1018"}
+                      <Img
+                        src={staticFile(item.imagePath)}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: item.imageFit ?? "contain",
+                          objectPosition: "center",
+                          display: "block",
+                        }}
                       />
-                      <rect
-                        x="36"
-                        y="36"
-                        width="270"
-                        height="248"
-                        rx="20"
-                        fill={accent}
-                        fillOpacity="0.18"
-                        stroke={accent}
-                        strokeWidth="2.5"
-                      />
-                      <rect
-                        x="334"
-                        y="36"
-                        width="490"
-                        height="108"
-                        rx="18"
-                        fill={
-                          isLight
-                            ? "rgba(15,23,42,0.06)"
-                            : "rgba(255,255,255,0.06)"
-                        }
-                      />
-                      <rect
-                        x="334"
-                        y="170"
-                        width="490"
-                        height="114"
-                        rx="18"
-                        fill={
-                          isLight
-                            ? "rgba(15,23,42,0.06)"
-                            : "rgba(255,255,255,0.06)"
-                        }
-                      />
-                      <text
-                        x="171"
-                        y="170"
-                        textAnchor="middle"
-                        fill={isLight ? KAYAN_COLORS.lightInk : "#FFFFFF"}
-                        fontFamily={KAYAN_FONTS.mono}
-                        fontSize="30"
-                        fontWeight="800"
+                      <div
+                        className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full px-3.5 py-1"
+                        style={{
+                          background: "rgba(10, 11, 16, 0.82)",
+                          border: `1px solid ${accent}88`,
+                        }}
                       >
-                        {item.tag}
-                      </text>
-                    </svg>
+                        <AnimatedIcon
+                          icon={Sparkles}
+                          tone="brand"
+                          theme="dark"
+                          size={16}
+                          capsule={false}
+                          glow={false}
+                          pulse={false}
+                          sheen={false}
+                          startFrame={enterF}
+                        />
+                        <span
+                          dir="ltr"
+                          style={{
+                            fontFamily: KAYAN_FONTS.mono,
+                            fontSize: 16,
+                            fontWeight: 800,
+                            color: "#FFFFFF",
+                          }}
+                        >
+                          {item.tag}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <RichFallbackDashboard
+                      label={item.label}
+                      tag={item.tag}
+                      accent={accent}
+                      isLight={isLight}
+                    />
                   )}
-                </div>
-              </div>
+                </DeviceFrame>
+              </ParallaxLayer>
             );
           })}
         </div>

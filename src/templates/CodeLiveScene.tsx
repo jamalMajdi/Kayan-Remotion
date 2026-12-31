@@ -20,6 +20,7 @@ import {
   type CinemaTone,
   type SafeCaptionPlacement,
   type SafeZonePlatform,
+  type VisualMood,
 } from "../brand/tokens";
 import {
   SceneShell,
@@ -38,6 +39,7 @@ export type CodeLiveStatus = "success" | "warning" | "error";
 
 export interface CodeLiveProps {
   theme?: SceneTheme;
+  mood?: VisualMood;
   stepBadge?: string;
   stepLabel?: string;
   title: string;
@@ -67,7 +69,7 @@ function colorizeLine(line: string): React.ReactNode {
     return <span style={{ color: "#64748B" }}>{line}</span>;
   }
   const parts = line.split(
-    /(\b(?:export|async|function|const|let|return|await|import|from|if|else|new|type|interface)\b|"[^"]*"|'[^']*')/g
+    /(\b(?:export|async|function|const|let|return|await|import|from|if|else|new|type|interface)\b|"[^"]*"|'[^']*'|\b\d+(?:\.\d+)?\b)/g
   );
   return parts.map((tok, i) => {
     if (
@@ -84,6 +86,13 @@ function colorizeLine(line: string): React.ReactNode {
     if (/^["'].*["']$/.test(tok)) {
       return (
         <span key={i} style={{ color: "#4ADE80" }}>
+          {tok}
+        </span>
+      );
+    }
+    if (/^\d+(?:\.\d+)?$/.test(tok)) {
+      return (
+        <span key={i} style={{ color: "#38BDF8" }}>
           {tok}
         </span>
       );
@@ -130,13 +139,14 @@ const STATUS_META: Record<
 };
 
 /**
- * Template #4 (v2.0 Cinema Polish): CodeLiveScene
- * Embeds the syntax-highlighted editor inside DeviceFrame (browser window)
- * with generous legible mono typography, paired with a StudioSurface Terminal
- * using AnimatedIcon for success/warning/error states.
+ * Template #4 (v2.1 Visual Excellence): CodeLiveScene
+ * Distinct "tech-env" slate-navy coordinate atmosphere on dark theme,
+ * DeviceFrame browser IDE with crisp legible mono code, and earlier Terminal
+ * reveal (50% / 58%) guaranteeing a full calm reading hold on verified output.
  */
 export const CodeLiveScene: React.FC<CodeLiveProps> = ({
   theme = "dark",
+  mood,
   stepBadge,
   stepLabel,
   title,
@@ -168,14 +178,15 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
     durationInFrames: pacing.fastEntrance,
   });
 
-  const winDelay = Math.max(2, Math.round(pacing.fastEntrance * 0.45));
-  const codeStart = Math.round(durationInFrames * 0.14);
-  const codeEnd = Math.round(durationInFrames * 0.65);
+  // Calibrated v2.1 pacing: code finishes at 46% -> terminal enters at 48% -> output locks by 58%
+  const winDelay = Math.max(2, Math.round(pacing.fastEntrance * 0.4));
+  const codeStart = Math.round(durationInFrames * 0.11);
+  const codeEnd = Math.round(durationInFrames * 0.46);
   const lineCount = Math.max(1, lines.length);
   const lineStep = Math.max(3, Math.round((codeEnd - codeStart) / lineCount));
 
-  const termStart = Math.round(durationInFrames * 0.64);
-  const outStart = termStart + Math.max(4, Math.round(pacing.fastEntrance * 0.7));
+  const termStart = Math.round(durationInFrames * 0.48);
+  const outStart = termStart + Math.max(4, Math.round(pacing.fastEntrance * 0.6));
   const outSp = spring({
     frame: Math.max(0, frame - outStart),
     fps,
@@ -184,13 +195,18 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
   });
 
   const effectiveCaptionPos: SafeCaptionPlacement =
-    captionPosition ?? (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
+    captionPosition ??
+    (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
 
-  const editorHeight = captionClearance || topClearancePx > 0 ? 500 : 580;
+  const resolvedMood: VisualMood =
+    mood ?? (theme === "light" ? "premium-light" : "tech-env");
+
+  const editorHeight = captionClearance || topClearancePx > 0 ? 460 : 540;
 
   return (
     <SceneShell
       theme={theme}
+      mood={resolvedMood}
       accentHex={COLOR_PHILOSOPHY.accent.info}
       cameraPreset="subtle"
       enableCameraZoom={enableCameraZoom}
@@ -202,15 +218,15 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
         className="flex h-full w-full flex-col items-center justify-between py-2"
         style={{
           paddingTop: topClearancePx > 0 ? topClearancePx : undefined,
-          paddingBottom: captionClearance ? 170 : 18,
+          paddingBottom: captionClearance ? 170 : 16,
         }}
       >
-        {/* Header (RTL Arabic/English safe) */}
+        {/* Header */}
         <div
           className="flex w-full flex-col items-center gap-2 text-center"
           style={{
             opacity: Math.min(1, frame / Math.max(4, pacing.fastEntrance)),
-            transform: `translate3d(0, ${((1 - headSp) * -18).toFixed(1)}px, 0)`,
+            transform: `translate3d(0, ${((1 - headSp) * -16).toFixed(1)}px, 0)`,
           }}
         >
           <StepBadgePill
@@ -222,9 +238,9 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
             as="h2"
             text={title}
             theme={theme}
-            fontSize={72}
+            fontSize={68}
             fontWeight={900}
-            lineHeight={1.22}
+            lineHeight={1.2}
             delayFrames={2}
             durationFrames={pacing.fastEntrance}
           />
@@ -233,7 +249,7 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
               className="m-0"
               style={{
                 fontFamily: KAYAN_FONTS.display,
-                fontSize: 36,
+                fontSize: 33,
                 fontWeight: 600,
                 color: neutral.inkMuted,
               }}
@@ -243,26 +259,26 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
           )}
         </div>
 
-        {/* Code Editor inside DeviceFrame (always sleek dark IDE contrast, crisp legible font) */}
-        <div className="mt-4 flex w-full justify-center">
+        {/* Center Editor + Terminal Stack */}
+        <div className="mt-3 flex w-full flex-1 flex-col items-center justify-center gap-4">
           <DeviceFrame
             variant="browser"
             theme="dark"
             url={filename}
             badge={lang}
-            width={880}
+            width={836}
             height={editorHeight}
             perspective3D
-            rotateXDeg={2.0}
-            rotateYDeg={-2.2}
+            rotateXDeg={1.8}
+            rotateYDeg={-2.0}
             livingDrift={false}
             enterDelayFrames={winDelay}
             enterDurationFrames={pacing.fastEntrance}
-            viewportPadding="24px 26px"
+            viewportPadding="22px 24px"
           >
             <div
               dir="ltr"
-              className="flex h-full w-full flex-col justify-center gap-3"
+              className="flex h-full w-full flex-col justify-center gap-2.5"
             >
               {lines.map((line, i) => {
                 const lStart = codeStart + i * lineStep;
@@ -272,30 +288,33 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
                   config: KAYAN_SPRINGS.cinemaTight,
                   durationInFrames: pacing.fastEntrance,
                 });
-                const lOp = interpolate(frame, [lStart, lStart + 6], [0, 1], {
+                const lOp = interpolate(frame, [lStart, lStart + 5], [0, 1], {
                   extrapolateLeft: "clamp",
                   extrapolateRight: "clamp",
                 });
                 const isLatest =
-                  frame >= lStart && frame < lStart + lineStep + 5;
+                  frame >= lStart && frame < lStart + lineStep + 4;
                 return (
                   <div
                     key={i}
-                    className="flex items-center gap-5 rounded-xl px-3 py-1"
+                    className="flex items-center gap-4 rounded-xl px-3 py-1"
                     style={{
                       opacity: lOp,
-                      transform: `translate3d(${((1 - lSp) * -18).toFixed(1)}px, 0, 0)`,
+                      transform: `translate3d(${((1 - lSp) * -16).toFixed(1)}px, 0, 0)`,
                       background: isLatest
-                        ? "rgba(108, 58, 237, 0.16)"
+                        ? "rgba(56, 189, 248, 0.14)"
                         : "transparent",
+                      borderLeft: isLatest
+                        ? `3px solid ${KAYAN_COLORS.info}`
+                        : "3px solid transparent",
                       fontFamily: KAYAN_FONTS.mono,
-                      fontSize: 27,
+                      fontSize: 25,
                       fontWeight: 600,
-                      lineHeight: 1.48,
+                      lineHeight: 1.46,
                       whiteSpace: "pre",
                     }}
                   >
-                    <span className="w-7 select-none text-right text-slate-500">
+                    <span className="w-6 select-none text-right text-slate-500">
                       {i + 1}
                     </span>
                     <span>{colorizeLine(line)}</span>
@@ -304,92 +323,94 @@ export const CodeLiveScene: React.FC<CodeLiveProps> = ({
               })}
             </div>
           </DeviceFrame>
-        </div>
 
-        {/* Bottom Terminal Result Panel inside StudioSurface + AnimatedIcon */}
-        <StudioSurface
-          theme="dark"
-          accent={statusMeta.surfaceAccent}
-          animateEntrance
-          delayFrames={termStart}
-          durationFrames={pacing.fastEntrance}
-          dir="ltr"
-          padding="20px 26px"
-          sheen
-          style={{ width: "100%", marginTop: 16 }}
-        >
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <AnimatedIcon
-                  icon={Terminal}
-                  tone="neutral"
-                  theme="dark"
-                  size={24}
-                  capsule={false}
-                  glow={false}
-                  pulse={false}
-                  sheen={false}
-                  startFrame={termStart}
-                />
-                <span
-                  className="text-slate-200"
+          {/* Bottom Terminal Result Panel (settled early for clear reading hold) */}
+          <StudioSurface
+            theme="dark"
+            accent={statusMeta.surfaceAccent}
+            animateEntrance
+            delayFrames={termStart}
+            durationFrames={pacing.fastEntrance}
+            dir="ltr"
+            padding="20px 24px"
+            sheen
+            style={{ width: "100%" }}
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <AnimatedIcon
+                    icon={Terminal}
+                    tone="neutral"
+                    theme="dark"
+                    size={22}
+                    capsule={false}
+                    glow={false}
+                    pulse={false}
+                    sheen={false}
+                    startFrame={termStart}
+                  />
+                  <span
+                    className="text-slate-200"
+                    style={{
+                      fontFamily: KAYAN_FONTS.mono,
+                      fontSize: 23,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {command}
+                  </span>
+                </div>
+                <div
+                  className="inline-flex items-center gap-2 rounded-full px-4 py-1 text-white"
                   style={{
+                    background: statusMeta.badgeBg,
                     fontFamily: KAYAN_FONTS.mono,
-                    fontSize: 24,
-                    fontWeight: 700,
+                    fontSize: 19,
+                    fontWeight: 900,
+                    opacity: interpolate(
+                      frame,
+                      [outStart, outStart + 5],
+                      [0, 1],
+                      { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+                    ),
+                    transform: `scale(${(0.86 + 0.14 * outSp).toFixed(4)})`,
                   }}
                 >
-                  {command}
-                </span>
+                  <AnimatedIcon
+                    icon={statusMeta.icon}
+                    tone="neutral"
+                    theme="dark"
+                    size={19}
+                    color="#FFFFFF"
+                    capsule={false}
+                    glow={false}
+                    pulse={false}
+                    sheen={false}
+                    startFrame={outStart}
+                  />
+                  <span>{outputBadge}</span>
+                </div>
               </div>
+
               <div
-                className="inline-flex items-center gap-2 rounded-full px-4 py-1 text-white"
                 style={{
-                  background: statusMeta.badgeBg,
-                  fontFamily: KAYAN_FONTS.mono,
-                  fontSize: 20,
-                  fontWeight: 900,
                   opacity: interpolate(frame, [outStart, outStart + 6], [0, 1], {
                     extrapolateLeft: "clamp",
                     extrapolateRight: "clamp",
                   }),
-                  transform: `scale(${(0.84 + 0.16 * outSp).toFixed(4)})`,
+                  transform: `translate3d(0, ${((1 - outSp) * 8).toFixed(1)}px, 0)`,
+                  fontFamily: KAYAN_FONTS.mono,
+                  fontSize: 23,
+                  fontWeight: 700,
+                  color: statusMeta.textColor,
                 }}
               >
-                <AnimatedIcon
-                  icon={statusMeta.icon}
-                  tone="neutral"
-                  theme="dark"
-                  size={20}
-                  color="#FFFFFF"
-                  capsule={false}
-                  glow={false}
-                  pulse={false}
-                  sheen={false}
-                  startFrame={outStart}
-                />
-                <span>{outputBadge}</span>
+                {outputText}
               </div>
             </div>
-
-            <div
-              style={{
-                opacity: interpolate(frame, [outStart, outStart + 8], [0, 1], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                }),
-                transform: `translate3d(0, ${((1 - outSp) * 10).toFixed(1)}px, 0)`,
-                fontFamily: KAYAN_FONTS.mono,
-                fontSize: 25,
-                fontWeight: 700,
-                color: statusMeta.textColor,
-              }}
-            >
-              {outputText}
-            </div>
-          </div>
-        </StudioSurface>
+          </StudioSurface>
+        </div>
       </div>
     </SceneShell>
   );

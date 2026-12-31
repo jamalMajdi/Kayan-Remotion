@@ -236,8 +236,21 @@ if (doRender) {
   runRemotion(["render", compositionId, mp4Path, "--codec=h264", "--pixel-format=yuv420p"]);
   renderSec = ((Date.now() - r0) / 1000).toFixed(2);
 
-  console.log(`\n==================== EXTRACT COVER PNG (@ frame ${coverFrame}) ====================`);
-  runRemotion(["still", compositionId, coverPath, `--frame=${coverFrame}`]);
+  console.log(`\n==================== EXTRACT COVER PNG (@ frame ${coverFrame} via FFmpeg) ====================`);
+  const probeCover = measureMp4(mp4Path);
+  const coverSec = Math.min(
+    Math.max(0, probeCover.duration - 0.05),
+    coverFrame / Math.max(1, probeCover.fps)
+  );
+  execFileSync(ffmpeg, [
+    "-y", "-v", "error",
+    "-ss", coverSec.toFixed(3),
+    "-i", mp4Path,
+    "-frames:v", "1",
+    "-update", "1",
+    coverPath,
+  ]);
+  console.log(`Cover PNG -> ${coverPath}`);
 } else if (!doInspect) {
   buildAudioIfConfigured();
 }
