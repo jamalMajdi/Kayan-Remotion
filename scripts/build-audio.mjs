@@ -1,24 +1,29 @@
 /**
- * KAYAN Remotion Studio — Broadcast Audio Engine (`scripts/build-audio.mjs`)
+ * KAYAN Remotion Studio — Broadcast Audio Engine v3.0 (`scripts/build-audio.mjs`)
  * Reads `projects/<slug>/audio-config.json` and outputs a single broadcast-ready
  * unified mix at `public/projects/<slug>/master_mix.wav` (used in Remotion via
  * `<Audio src={staticFile("projects/<slug>/master_mix.wav")} volume={1} />`).
  *
- * Modes (auto-detected):
+ * Modes (auto-detected, 100% backward compatible):
  *  1) Broadcast Vocal Priority (when `voiceover` is present):
  *     - VO  : highpass=85, afftdn, 3kHz EQ, 3:1 compressor, loudnorm -14 LUFS
  *     - BGM : seamless acrossfade=2.2s looping + Vocal Carve EQ (lowpass 3800Hz,
  *             -6dB @ 1200Hz, -5dB @ 2800Hz) -> calibrated to -34 LUFS BEFORE ducking
- *             -> sidechaincompress (threshold=0.015:ratio=6:attack=15:release=350)
- *             pulling BGM to -40..-42 LUFS under speech (ZERO loudnorm after ducking!)
- *     - SFX : calibrated to -22 LUFS
+ *             -> smooth sidechaincompress (attack=20ms:release=420ms:knee=4)
+ *             pulling BGM cleanly under speech (ZERO loudnorm after ducking!)
+ *     - SFX : calibrated via `sfxIntensity` ("subtle" | "standard" | "punchy")
  *     - MIX : amix=normalize=0:dropout_transition=0 + 4x Oversampled TP Limiter (<= -1.0 dBTP)
  *
  *  2) Music-Only Mode (when no `voiceover` is present):
  *     - Skips VO Mastering, Vocal Carve EQ, and Sidechain Ducking completely.
- *     - BGM : calibrated to -16 LUFS (seamless acrossfade=2.2s if needed)
- *     - SFX : calibrated to -14 LUFS
+ *     - BGM : calibrated to -16 LUFS + optional smooth `envelopes` (scene-level music dips/lifts)
+ *     - SFX : calibrated via `sfxIntensity` (default -14 LUFS)
  *     - MIX : amix=normalize=0:dropout_transition=0 + 4x Oversampled TP Limiter (<= -1.0 dBTP)
+ *
+ * Pre-Mix & Post-Mix Validation:
+ *   - Verifies valid audio streams on all inputs before mixing.
+ *   - Measures Integrated Loudness, True Peak, LRA, and clipping check on `master_mix.wav`.
+ *   - Enforces True Peak <= -1.0 dBTP (exits non-zero if violated).
  *
  * Usage:
  *   node scripts/build-audio.mjs <slug-or-config-path>
@@ -31,6 +36,12 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STUDIO_ROOT = path.resolve(__dirname, "..");
 const SR = 48000;
+
+const SFX_INTENSITY_OFFSET_DB = {
+  subtle: -4.0,
+  standard: 0.0,
+  punchy: 2.0,
+};
 
 function resolveBin(name) {
   if (process.platform === "win32" && process.env.LOCALAPPDATA) {
@@ -78,8 +89,24 @@ if (!fs.existsSync(configPath) || fs.statSync(configPath).isDirectory()) {
 const projectDir = path.dirname(configPath);
 const config = JSON.parse(fs.readFileSync(configPath, "utf8").replace(/^\uFEFF/, ""));
 const totalDur = Number(config.duration || 10);
+if (!Number.isFinite(totalDur) || totalDur <= 0) {
+  console.error(`Invalid duration (${config.duration}) in ${configPath}`);
+  process.exit(1);
+}
 const totalSamples = Math.round(totalDur * SR);
 const fadeOutDur = Number(config.fadeOutSec ?? 0.6);
+
+const sfxIntensity =
+  config.sfxIntensity && Object.hasOwn(SFX_INTENSITY_OFFSET_DB, config.sfxIntensity)
+    ? config.sfxIntensity
+    : "standard";
+const sfxOffsetDb = SFX_INTENSITY_OFFSET_DB[sfxIntensity];
+
+const duckCfg = config.ducking || {};
+const duckAttack = Math.max(5, Math.min(80, Number(duckCfg.attackMs ?? 20)));
+const duckRelease = Math.max(120, Math.min(1000, Number(duckCfg.releaseMs ?? 420)));
+const duckThreshold = Number(duckCfg.threshold ?? 0.015);
+const duckRatio = Number(duckCfg.ratio ?? 6);
 
 const publicAudioDir = path.join(STUDIO_ROOT, "public", "audio");
 const bgmDir = path.join(publicAudioDir, "bgm");
@@ -95,12 +122,33 @@ const masterBgmPath = path.join(tmpDir, "bgm_master.wav");
 const masterSfxPath = path.join(tmpDir, "sfx_master.wav");
 const masterMixPath = path.join(outPublicDir, "master_mix.wav");
 
-function probeAudioDuration(filePath) {
-  const out = execFileSync(ffprobe, [
-    "-v", "error", "-show_entries", "format=duration",
-    "-of", "default=noprint_wrappers=1:nokey=1", filePath,
-  ], { encoding: "utf8" }).trim();
-  return parseFloat(out) || 0;
+function validateAudioStream(filePath, label) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Missing ${label} audio file: ${filePath}`);
+  }
+  let raw;
+  try {
+    raw = execFileSync(ffprobe, [
+      "-v", "error",
+      "-show_entries", "format=duration:stream=codec_type,codec_name,sample_rate,channels",
+      "-of", "json",
+      filePath,
+    ], { encoding: "utf8" });
+  } catch (err) {
+    throw new Error(`Corrupted or unreadable ${label} audio file (${filePath}): ${err.message}`);
+  }
+  const parsed = JSON.parse(raw);
+  const aStream = (parsed.streams || []).find((s) => s.codec_type === "audio");
+  const dur = parseFloat(parsed.format?.duration || "0");
+  if (!aStream || !Number.isFinite(dur) || dur <= 0) {
+    throw new Error(`Invalid audio stream in ${label} (${filePath}): duration=${dur}`);
+  }
+  return {
+    duration: dur,
+    codec: aStream.codec_name || "unknown",
+    sampleRate: Number(aStream.sample_rate || 0),
+    channels: Number(aStream.channels || 0),
+  };
 }
 
 function measureLoudness(filePath) {
@@ -118,6 +166,26 @@ function measureLoudness(filePath) {
   } catch {
     return null;
   }
+}
+
+function measurePeakAndClipping(filePath) {
+  const res = spawnSync(ffmpeg, [
+    "-hide_banner", "-nostats", "-i", filePath,
+    "-af", "astats=metadata=0:reset=0",
+    "-f", "null", "-",
+  ], { encoding: "utf8" });
+  const text = String(res.stderr || "") + String(res.stdout || "");
+  const peakMatches = [...text.matchAll(/Peak level dB:\s*(-?[0-9.]+|-inf)/gi)];
+  const flatMatches = [...text.matchAll(/Flat factor:\s*([0-9.]+)/gi)];
+  const peakDb = peakMatches.length > 0
+    ? Number(peakMatches[peakMatches.length - 1][1])
+    : null;
+  const flatFactor = flatMatches.length > 0
+    ? Number(flatMatches[flatMatches.length - 1][1])
+    : 0;
+  const clippingDetected =
+    (Number.isFinite(peakDb) && peakDb >= -0.05) || flatFactor > 0.5;
+  return { peakDb, flatFactor, clippingDetected };
 }
 
 function findAsset(dir, name) {
@@ -169,6 +237,7 @@ function writeWavStereo(filePath, left, right) {
 }
 
 function decodeSfx(srcPath) {
+  validateAudioStream(srcPath, `SFX(${path.basename(srcPath)})`);
   const tmpWav = path.join(tmpDir, `.sfx-${Date.now()}-${Math.floor(Math.random() * 1e6)}.wav`);
   try {
     execFileSync(ffmpeg, [
@@ -194,8 +263,52 @@ function mixInto(dstL, dstR, [srcL, srcR], startSec, gain = 1.0) {
   }
 }
 
+/**
+ * Applies smooth sample-accurate scene music envelopes (`gainDb` with linear
+ * attack/release ramps) directly in PCM float space to avoid abrupt volume jumps.
+ */
+function applyMusicEnvelopes(wavPath, envelopes) {
+  if (!Array.isArray(envelopes) || envelopes.length === 0) return;
+  const valid = envelopes.filter(
+    (e) =>
+      Number.isFinite(e.startSec) &&
+      Number.isFinite(e.endSec) &&
+      e.endSec > e.startSec &&
+      Number.isFinite(e.gainDb) &&
+      Math.abs(e.gainDb) >= 0.1
+  );
+  if (valid.length === 0) return;
+
+  const [L, R] = readWavStereoFloat(wavPath);
+  const n = L.length;
+  for (let i = 0; i < n; i++) {
+    const t = i / SR;
+    let totalDb = 0;
+    for (const env of valid) {
+      const ramp = Math.max(0.05, Math.min(0.8, Number(env.rampSec ?? 0.22)));
+      if (t < env.startSec - ramp || t > env.endSec + ramp) continue;
+      let w = 1;
+      if (t < env.startSec) {
+        w = (t - (env.startSec - ramp)) / ramp;
+      } else if (t > env.endSec) {
+        w = 1 - (t - env.endSec) / ramp;
+      }
+      // Smooth cosine curve on ramp edges
+      const smoothW = 0.5 - 0.5 * Math.cos(Math.max(0, Math.min(1, w)) * Math.PI);
+      totalDb += env.gainDb * smoothW;
+    }
+    if (Math.abs(totalDb) > 0.01) {
+      const lin = Math.pow(10, totalDb / 20);
+      L[i] *= lin;
+      R[i] *= lin;
+    }
+  }
+  writeWavStereo(wavPath, L, R);
+}
+
 function buildPreDuckedBgm(srcPath, outPath, { targetDur, targetLufs, applyVocalCarve, fadeOut }) {
-  const srcDur = probeAudioDuration(srcPath);
+  const srcInfo = validateAudioStream(srcPath, `BGM(${path.basename(srcPath)})`);
+  const srcDur = srcInfo.duration;
   const carve = applyVocalCarve
     ? ["lowpass=f=3800", "equalizer=f=1200:t=q:w=1.0:g=-6", "equalizer=f=2800:t=q:w=1.2:g=-5"]
     : [];
@@ -262,12 +375,18 @@ function buildPreDuckedBgm(srcPath, outPath, { targetDur, targetLufs, applyVocal
   }
 }
 
-// 1. Auto-detect Voiceover vs Music-Only Mode
+// 1. Auto-detect Voiceover vs Music-Only Mode (with pre-mix stream validation)
 const voSpec = config.voiceover || config.voiceoverPath || null;
 const rawVoPath = voSpec ? (path.isAbsolute(voSpec) ? voSpec : path.resolve(projectDir, voSpec)) : null;
 const hasVoiceover = Boolean(rawVoPath && fs.existsSync(rawVoPath));
 
+if (voSpec && !hasVoiceover) {
+  console.error(`Configured voiceover file not found: ${rawVoPath}`);
+  process.exit(1);
+}
+
 if (hasVoiceover) {
+  validateAudioStream(rawVoPath, "Voiceover");
   console.log(`1) Broadcast Vocal Priority Mode — Mastering VO (${path.basename(rawVoPath)}) -> -14 LUFS...`);
   const voChain = [
     `aformat=sample_fmts=fltp:sample_rates=${SR}:channel_layouts=stereo`,
@@ -286,7 +405,7 @@ if (hasVoiceover) {
     "-c:a", "pcm_s16le", "-ar", String(SR), "-ac", "2", masterVoPath,
   ]);
 } else {
-  console.log("1) Music-Only Mode (No voiceover) — Skipping VO/Vocal Carve/Ducking -> BGM -16 LUFS + SFX -14 LUFS.");
+  console.log(`1) Music-Only Mode (sfxIntensity=${sfxIntensity}) — BGM -16 LUFS + SFX ${( -14 + sfxOffsetDb ).toFixed(1)} LUFS.`);
 }
 
 // 2. BGM processing
@@ -302,8 +421,8 @@ const tmpBgmPre = path.join(tmpDir, `.bgm-pre-${Date.now()}.wav`);
 try {
   console.log(
     hasVoiceover
-      ? `2) BGM (${path.basename(bgmPath)}) -> Vocal Carve EQ + -34 LUFS baseline + sidechain ducking (-40..-42 LUFS under speech)...`
-      : `2) BGM (${path.basename(bgmPath)}) -> Full presence -16 LUFS (no Vocal Carve / no ducking)...`
+      ? `2) BGM (${path.basename(bgmPath)}) -> Vocal Carve EQ + -34 LUFS + smooth sidechain ducking (attack=${duckAttack}ms, release=${duckRelease}ms)...`
+      : `2) BGM (${path.basename(bgmPath)}) -> Full presence -16 LUFS${config.envelopes?.length ? ` + ${config.envelopes.length} scene envelopes` : ""}...`
   );
   buildPreDuckedBgm(bgmPath, tmpBgmPre, {
     targetDur: totalDur,
@@ -312,14 +431,19 @@ try {
     fadeOut: fadeOutDur,
   });
 
+  // Apply optional smooth scene-level music envelopes before ducking/mixing
+  if (Array.isArray(config.envelopes) && config.envelopes.length > 0) {
+    applyMusicEnvelopes(tmpBgmPre, config.envelopes);
+  }
+
   if (hasVoiceover) {
-    // True FFmpeg sidechaincompress ducking — NO loudnorm after!
+    // Smooth FFmpeg sidechaincompress ducking — ZERO loudnorm after!
     execFileSync(ffmpeg, [
       "-y", "-v", "error",
       "-i", tmpBgmPre,
       "-i", masterVoPath,
       "-filter_complex",
-      `[0:a][1:a]sidechaincompress=threshold=0.015:ratio=6:attack=15:release=350:knee=3:makeup=1:mix=0.66,atrim=0:${totalDur.toFixed(3)},apad=whole_dur=${totalDur.toFixed(3)}[bgm_out]`,
+      `[0:a][1:a]sidechaincompress=threshold=${duckThreshold}:ratio=${duckRatio}:attack=${duckAttack}:release=${duckRelease}:knee=4:makeup=1:mix=0.66,atrim=0:${totalDur.toFixed(3)},apad=whole_dur=${totalDur.toFixed(3)}[bgm_out]`,
       "-map", "[bgm_out]",
       "-c:a", "pcm_s16le", "-ar", String(SR), "-ac", "2", masterBgmPath,
     ]);
@@ -330,7 +454,7 @@ try {
   if (fs.existsSync(tmpBgmPre)) fs.unlinkSync(tmpBgmPre);
 }
 
-// 3. SFX Bus calibration (-22 LUFS with VO, -14 LUFS in Music-Only mode)
+// 3. SFX Bus calibration (intensity preset aware)
 const sfxL = new Float32Array(totalSamples);
 const sfxR = new Float32Array(totalSamples);
 const sfxCache = new Map();
@@ -351,7 +475,7 @@ for (const cue of config.sfx || []) {
   cueCount++;
 }
 
-const sfxTargetLufs = hasVoiceover ? -22 : -14;
+const sfxTargetLufs = (hasVoiceover ? -22 : -14) + sfxOffsetDb;
 const tmpSfxRaw = path.join(tmpDir, `.sfx-raw-${Date.now()}.wav`);
 writeWavStereo(tmpSfxRaw, sfxL, sfxR);
 try {
@@ -386,14 +510,27 @@ execFileSync(ffmpeg, [
   "-c:a", "pcm_s16le", "-ar", String(SR), "-ac", "2", masterMixPath,
 ]);
 
+// 5. Post-Mix Broadcast Validation (stream integrity, LUFS, True Peak <= -1.0 dBTP, clipping)
+const outInfo = validateAudioStream(masterMixPath, "MasterMix");
 const voStat = hasVoiceover ? measureLoudness(masterVoPath) : null;
 const bgmStat = measureLoudness(masterBgmPath);
 const sfxStat = cueCount > 0 ? measureLoudness(masterSfxPath) : null;
 const mixStat = measureLoudness(masterMixPath);
-const fmt = (s) => (s ? `${s.lufs.toFixed(1)} LUFS (TP ${s.tp.toFixed(2)} dBTP)` : "n/a");
+const clipStat = measurePeakAndClipping(masterMixPath);
+const fmt = (s) => (s ? `${s.lufs.toFixed(1)} LUFS (TP ${s.tp.toFixed(2)} dBTP, LRA ${s.lra.toFixed(1)} LU)` : "n/a");
 
-console.log(`3) Built unified master_mix.wav (${cueCount} SFX cues) -> ${path.relative(STUDIO_ROOT, masterMixPath)}`);
-console.log(`   Levels -> VO: ${fmt(voStat)} | BGM: ${fmt(bgmStat)} | SFX: ${fmt(sfxStat)} | MASTER: ${fmt(mixStat)}`);
+console.log(`3) Built unified master_mix.wav (${cueCount} SFX cues, ${outInfo.duration.toFixed(2)}s) -> ${path.relative(STUDIO_ROOT, masterMixPath)}`);
+console.log(`   Levels -> VO: ${fmt(voStat)} | BGM: ${fmt(bgmStat)} | SFX: ${fmt(sfxStat)}`);
+console.log(`   MASTER -> ${fmt(mixStat)} | Clipping: ${clipStat.clippingDetected ? "DETECTED" : "NONE"}`);
 
 // Clean temporary intermediates
 fs.rmSync(tmpDir, { recursive: true, force: true });
+
+if (!mixStat || !Number.isFinite(mixStat.tp) || mixStat.tp > -1.0) {
+  console.error(`ERROR: Broadcast True Peak ceiling violated! Got ${mixStat?.tp} dBTP (must be <= -1.0 dBTP).`);
+  process.exit(1);
+}
+if (clipStat.clippingDetected) {
+  console.error(`ERROR: Digital clipping detected in master_mix.wav (Peak ${clipStat.peakDb} dB, flat=${clipStat.flatFactor}).`);
+  process.exit(1);
+}

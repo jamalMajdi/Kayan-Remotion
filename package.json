@@ -12,6 +12,8 @@
     "build:audio": "node scripts/build-audio.mjs",
     "render:benchmark": "remotion render BenchmarkInteractiveReel out/KAYAN-Benchmark-Remotion-9x16.mp4 --codec=h264 --pixel-format=yuv420p",
     "still:benchmark": "remotion still BenchmarkInteractiveReel out/KAYAN-Benchmark-Remotion-9x16-cover.png --frame=152",
+    "qa": "node scripts/qa-check.mjs",
+    "visual-diff": "node scripts/visual-diff.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

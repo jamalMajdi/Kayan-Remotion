@@ -2,65 +2,45 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
-  interpolate,
-  Sequence,
   staticFile,
   useCurrentFrame,
 } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { slide } from "@remotion/transitions/slide";
-import { KAYAN_AUDIO, KAYAN_COLORS } from "../brand/tokens";
+import { defineTimeline } from "../brand/timeline";
+import { KAYAN_COLORS } from "../brand/tokens";
 import { SceneBoxAndFan } from "../scenes/SceneBoxAndFan";
 import { SceneCommentLight } from "../scenes/SceneCommentLight";
 import { SceneOutroDark } from "../scenes/SceneOutroDark";
 
 /**
- * Exact 60 FPS TransitionSeries Duration Formula (ZERO black frames at the end!):
+ * KAYAN Cinema v3.0 — BenchmarkInteractiveReel (`benchmark-interactive`)
+ * Single-Source-of-Truth 60 FPS Timeline via `defineTimeline()`:
  *   Scene 1 (200) + Scene 2 (297) + Scene 3 (145) - Trans 1 (16) - Trans 2 (14)
- *   = 642 - 30 = 612 frames (10.20s @ 60 FPS)
+ *   = 642 - 30 = 612 frames (10.20s @ 60 FPS, ZERO black frames!)
+ * Audio unified into `scripts/build-audio.mjs` (`public/projects/benchmark-interactive/master_mix.wav`)
+ * guaranteeing <= -1.0 dBTP broadcast limiting with zero clipping.
  */
 export const BENCHMARK_FPS = 60;
-export const BENCHMARK_DURATION_FRAMES = 612;
 
-const SCENE1_FRAMES = 200;
-const TRANS1_FRAMES = 16; // Dark -> Light Flip centered at frame 192 (3.20s)
-const SCENE2_FRAMES = 297;
-const TRANS2_FRAMES = 14; // Light -> Dark Flip centered at frame 474 (7.90s)
-const SCENE3_FRAMES = 145; // Ends at global frame 612 (10.20s)
+export const BENCHMARK_TIMELINE = defineTimeline({
+  fps: BENCHMARK_FPS,
+  scenes: [
+    { id: "box-and-fan", durationFrames: 200, audioProfile: "music-only" },
+    { id: "comment-light", durationFrames: 297, audioProfile: "music-only" },
+    { id: "outro-dark", durationFrames: 145, audioProfile: "impact-hit" },
+  ],
+  transitions: [16, 14],
+});
 
-// Global frame offsets for precision audio cues
-const SCENE2_GLOBAL_START = SCENE1_FRAMES - TRANS1_FRAMES; // 184
-const SCENE3_GLOBAL_START = SCENE2_GLOBAL_START + SCENE2_FRAMES - TRANS2_FRAMES; // 467
+export const BENCHMARK_DURATION_FRAMES = BENCHMARK_TIMELINE.totalFrames; // 612
 
-/**
- * Smooth sample-accurate BGM volume curve:
- * - Full energetic presence (-16 LUFS target in master mix)
- * - Gentle micro-ducking on loud pop/hit transients so True Peak stays <= -1.0 dBTP (ZERO clipping)
- * - Smooth 0.40s (24-frame) fade-out at the end
- */
-function bgmVolumeCurve(f: number): number {
-  const fadeIn = interpolate(f, [0, 12], [0.25, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const fadeOut = interpolate(
-    f,
-    [BENCHMARK_DURATION_FRAMES - 24, BENCHMARK_DURATION_FRAMES],
-    [1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-
-  // Subtle peak-protection pockets during high-energy transients
-  let duck = 1.0;
-  if (f >= 90 && f <= 152) {
-    duck = Math.min(duck, 0.74);
-  }
-  if (f >= SCENE3_GLOBAL_START + 4 && f <= SCENE3_GLOBAL_START + 54) {
-    duck = Math.min(duck, 0.56);
-  }
-
-  return 0.86 * fadeIn * fadeOut * duck;
-}
+const SCENE1_FRAMES = BENCHMARK_TIMELINE.sceneById["box-and-fan"].durationFrames; // 200
+const TRANS1_FRAMES = BENCHMARK_TIMELINE.transitions[0].durationFrames; // 16
+const SCENE2_FRAMES = BENCHMARK_TIMELINE.sceneById["comment-light"].durationFrames; // 297
+const TRANS2_FRAMES = BENCHMARK_TIMELINE.transitions[1].durationFrames; // 14
+const SCENE3_FRAMES = BENCHMARK_TIMELINE.sceneById["outro-dark"].durationFrames; // 145
+const SCENE3_GLOBAL_START = BENCHMARK_TIMELINE.sceneById["outro-dark"].startFrame; // 467
 
 export const BenchmarkInteractiveReel: React.FC = () => {
   const frame = useCurrentFrame();
@@ -122,64 +102,11 @@ export const BenchmarkInteractiveReel: React.FC = () => {
         />
       </div>
 
-      {/* ===== Frame-Exact Audio Architecture (All via staticFile) ===== */}
-      <Audio src={staticFile(KAYAN_AUDIO.bgmFast)} volume={bgmVolumeCurve} />
-
-      {/* Scene 1 SFX: Box-Select drag + snap + 3D Fanned Cards pops */}
-      <Sequence from={28} durationInFrames={18}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxClick)} volume={0.44} />
-      </Sequence>
-      <Sequence from={62} durationInFrames={18}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxClick)} volume={0.52} />
-      </Sequence>
-      <Sequence from={86} durationInFrames={36}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxWhoosh)} volume={0.32} />
-      </Sequence>
-      <Sequence from={94} durationInFrames={28}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxPop)} volume={0.38} />
-      </Sequence>
-      <Sequence from={110} durationInFrames={28}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxPop)} volume={0.40} />
-      </Sequence>
-      <Sequence from={126} durationInFrames={28}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxPop)} volume={0.42} />
-      </Sequence>
-
-      {/* Transition 1 SFX: Dark -> Light Flip Whoosh */}
-      <Sequence from={SCENE2_GLOBAL_START} durationInFrames={40}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxWhoosh)} volume={0.52} />
-      </Sequence>
-
-      {/* Scene 2 SFX: Box pop + 3 connected Arabic keystrokes + Send Click + Success + Confirm Pop */}
-      <Sequence from={SCENE2_GLOBAL_START + 24} durationInFrames={26}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxPop)} volume={0.32} />
-      </Sequence>
-      <Sequence from={SCENE2_GLOBAL_START + 60} durationInFrames={16}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxClick)} volume={0.48} />
-      </Sequence>
-      <Sequence from={SCENE2_GLOBAL_START + 78} durationInFrames={16}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxClick)} volume={0.50} />
-      </Sequence>
-      <Sequence from={SCENE2_GLOBAL_START + 96} durationInFrames={16}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxClick)} volume={0.52} />
-      </Sequence>
-      <Sequence from={SCENE2_GLOBAL_START + 161} durationInFrames={16}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxClick)} volume={0.48} />
-      </Sequence>
-      <Sequence from={SCENE2_GLOBAL_START + 164} durationInFrames={36}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxSuccess)} volume={0.54} />
-      </Sequence>
-      <Sequence from={SCENE2_GLOBAL_START + 182} durationInFrames={28}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxPop)} volume={0.38} />
-      </Sequence>
-
-      {/* Transition 2 + Scene 3 SFX: Light -> Dark Flip Whoosh + Outro Impact Hit */}
-      <Sequence from={SCENE3_GLOBAL_START - 2} durationInFrames={36}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxWhoosh)} volume={0.46} />
-      </Sequence>
-      <Sequence from={SCENE3_GLOBAL_START + 8} durationInFrames={64}>
-        <Audio src={staticFile(KAYAN_AUDIO.sfxHit)} volume={0.46} />
-      </Sequence>
+      {/* Unified Pre-Mastered Broadcast Audio Track (<= -1.0 dBTP, ZERO clipping) */}
+      <Audio
+        src={staticFile("projects/benchmark-interactive/master_mix.wav")}
+        volume={1}
+      />
     </AbsoluteFill>
   );
 };

@@ -1,0 +1,42 @@
+{
+  "duration": 10.2,
+  "fps": 60,
+  "bgm": "bgm-fast",
+  "voiceover": null,
+  "fadeOutSec": 0.45,
+  "sfxIntensity": "standard",
+  "envelopes": [
+    {
+      "startSec": 1.5,
+      "endSec": 2.533,
+      "gainDb": -2.6,
+      "rampSec": 0.18,
+      "profile": "tension-dip"
+    },
+    {
+      "startSec": 7.85,
+      "endSec": 8.683,
+      "gainDb": -4.5,
+      "rampSec": 0.18,
+      "profile": "impact-hit"
+    }
+  ],
+  "sfx": [
+    { "t": 0.4667, "frame": 28, "type": "click", "gain": 0.62, "label": "box-drag-start" },
+    { "t": 1.0333, "frame": 62, "type": "click", "gain": 0.72, "label": "box-snap" },
+    { "t": 1.4333, "frame": 86, "type": "whoosh", "gain": 0.48, "label": "fan-open" },
+    { "t": 1.5667, "frame": 94, "type": "pop", "gain": 0.56, "label": "card-1" },
+    { "t": 1.8333, "frame": 110, "type": "pop", "gain": 0.58, "label": "card-2" },
+    { "t": 2.1, "frame": 126, "type": "pop", "gain": 0.62, "label": "card-3" },
+    { "t": 3.0667, "frame": 184, "type": "whoosh", "gain": 0.74, "label": "flip-dark-to-light" },
+    { "t": 3.4667, "frame": 208, "type": "pop", "gain": 0.48, "label": "comment-box-in" },
+    { "t": 4.0667, "frame": 244, "type": "click", "gain": 0.66, "label": "keystroke-1" },
+    { "t": 4.3667, "frame": 262, "type": "click", "gain": 0.68, "label": "keystroke-2" },
+    { "t": 4.6667, "frame": 280, "type": "click", "gain": 0.7, "label": "keystroke-3" },
+    { "t": 5.75, "frame": 345, "type": "click", "gain": 0.66, "label": "send-click" },
+    { "t": 5.8, "frame": 348, "type": "success", "gain": 0.76, "label": "send-success" },
+    { "t": 6.1, "frame": 366, "type": "pop", "gain": 0.56, "label": "confirm-pop" },
+    { "t": 7.75, "frame": 465, "type": "whoosh", "gain": 0.68, "label": "flip-light-to-dark" },
+    { "t": 7.9167, "frame": 475, "type": "hit", "gain": 0.78, "label": "outro-impact" }
+  ]
+}

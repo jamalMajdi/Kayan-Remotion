@@ -29,7 +29,12 @@
 | فحص الأنواع (`TypeScript`) | `npx tsc --noEmit` |
 | تحليل تعليق صوتي (`ffprobe + silencedetect`) | `node scripts/probe-voiceover.mjs <audioFile> --slug <slug>` |
 | بناء المزج الصوتي الموحّد (`master_mix.wav`) | `node scripts/build-audio.mjs <slug>` |
-| **أمر الإنتاج الموحّد (صوت + رندر + غلاف + فحص)** | `npm run produce -- <CompositionId> --slug <slug> --render --inspect --cover-frame <N>` |
+| **أمر الإنتاج الموحّد (صوت + رندر + غلاف + تقرير JSON + فحص)** | `npm run produce -- <CompositionId> --slug <slug> --profile final --render --inspect --cover-frame <N>` |
+| معاينة سريعة أثناء التطوير (`scale=0.5`, `ultrafast`) | `npm run produce -- <CompositionId> --slug <slug> --profile fast --render --inspect` |
+| معاينة مراجعة متوازنة (`scale=0.75`, `veryfast`) | `npm run produce -- <CompositionId> --slug <slug> --profile review --render --inspect` |
+| **بوابة الجودة التلقائية السريعة (`TS + Zero-Emoji + Assets + Invariants`)** | `npm run qa` |
+| فحص جودة MP4 نهائي (`ffprobe + loudnorm + blackdetect`) | `npm run qa -- --mp4 out/<slug>.mp4` |
+| مقارنة بصرية CPU-only (`SSIM / PSNR`) بين لقطتين ثابتتين | `npm run visual-diff -- <ref.png> <cand.png>` (أو `npm run qa -- --diff <ref> <cand>`) |
 | **تحديث صوتي سريع في ثانيتين (`0` إعادة رندر)** | `npm run produce -- <CompositionId> --slug <slug> --audio-only` |
 | فحص بصري فقط (8 إطارات شاملة قبل الأخير) | `npm run produce -- <CompositionId> --slug <slug> --inspect` |
 
@@ -135,7 +140,17 @@
 
 ### الوضع 2 — بدون متحدث (`Music-Only Mode` — تلقائي عند غياب `voiceover`)
 - يتخطى Voiceover Mastering وVocal Carve EQ وSidechain Ducking بالكامل.
-- **`bgm`** عند **`-16 LUFS`** و **`sfx`** عند **`-14 LUFS`** مع `amix=normalize=0` و **`True Peak <= -1.0 dBTP`**.
+- **`bgm`** عند **`-16 LUFS`** و **`sfx`** عند **`-14 LUFS`** (قابلة للتعديل عبر `sfxIntensity: "subtle" | "standard" | "punchy"`) مع `envelopes` ناعمة لمستوى الموسيقى لكل مشهد، و`amix=normalize=0` و **`True Peak <= -1.0 dBTP`** وفحص تلقائي للتشويه (`clippingDetected`).
+
+### 6.1 مصدر الحقيقة الموحّد للجدول الزمني والصوت (`src/brand/timeline.ts` — Phase P5)
+- `defineTimeline({ fps, scenes, transitions, sfxCues })`: يحسب تلقائياً `totalFrames` وفق معادلة تداخل `TransitionSeries` (صفر إطارات سوداء)، ومواضع كل مشهد، وتوقيتات SFX الدقيقة (`frame / fps`)، وأغلفة الموسيقى (`vocal-priority` / `music-only` / `tension-dip` / `impact-hit`).
+- `toAudioConfig(timeline, opts)`: يُصدر إعداداً متوافقاً 100% مع `projects/<slug>/audio-config.json` لضمان عدم انجراف الصوت عن المشاهد بأكثر من `0` إطار.
+- `alignCaptionsFromWords(words, opts)`: يحوّل مخرجات Whisper على مستوى الكلمة إلى كبسولات `WordByWordCaption` عربية/إنجليزية (`3–5` كلمات/كبسولة بدون أي تداخل زمني).
+
+### 6.2 ملفات الرندر وتقارير الإنتاج وفحص الجودة (`Phase P6`)
+- **ملفات الرندر (`scripts/produce.mjs`):** `--profile fast` (`scale=0.5`, `crf=28`, `ultrafast`, يدعم `--frames`) · `--profile review` (`scale=0.75`, `crf=23`, `veryfast`) · `--profile final` (`1080×1920`, `crf=18`, `medium` + غلاف PNG). يدعم `--concurrency <N>` لضبط خوادم Linux CPU، ويصدر تقريراً منظماً في **`inspect/<slug>-report.json`** عند كل `--render`.
+- **بوابة الجودة (`scripts/qa-check.mjs`):** `npm run qa` يفحص في أقل من 10 ثوانٍ: `tsc --noEmit`، خلو الكود من الإيموجي، سلامة الأصول وحجم ملفات `bgm-*.mp3` السحابي، ومعادلات `TransitionSeries`. ومع `--mp4 <path>` يتحقق من الصوت و`True Peak <= -1.0 dBTP` وخلو الفيديو من الإطارات السوداء (`blackdetect`).
+- **مقارنة بصرية حتمية (`scripts/visual-diff.mjs`):** يحسب `SSIM` و`PSNR` عبر FFmpeg (CPU-only) بين لقطة مرجعية ولقطة جديدة لاكتشاف التراجعات البصرية الكبيرة بدون فشل كاذب للتعديلات الطفيفة المقصودة.
 
 ---
 
