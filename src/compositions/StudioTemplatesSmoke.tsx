@@ -15,6 +15,7 @@ import {
 import {
   AbsoluteFill,
   Audio,
+  Sequence,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
@@ -58,9 +59,13 @@ import {
 } from "../components/cinema";
 import {
   ArchitectureFlowScene,
+  BeforeAfterScene,
+  BrandRevealScene,
   CodeLiveScene,
   HookKineticScene,
+  KineticStatementScene,
   OutroBrandScene,
+  ProcessTimelineScene,
   SplitCompareScene,
   StatChartScene,
   VisualShowcaseScene,
@@ -624,8 +629,8 @@ const DirectionQaSlide: React.FC<{
 export interface StudioTemplatesSmokeProps {
   /** Optional QA SafeZoneOverlay check toggle (defaults strictly to false) */
   showSafeZones?: boolean;
-  /** Optional verification mode: "cinema" (default 6-scene smoke), "showcase", "directions" (6 P4 directions), or "transitions" (5 P2 transitions) */
-  mode?: "cinema" | "showcase" | "directions" | "transitions";
+  /** Optional verification mode: "cinema" (default 6-scene smoke), "showcase", "directions", "transitions", or "p3-library" */
+  mode?: "cinema" | "showcase" | "directions" | "transitions" | "p3-library";
 }
 
 export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
@@ -634,6 +639,214 @@ export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  if (mode === "p3-library") {
+    const slotLen = 45;
+    return (
+      <AbsoluteFill
+        dir="rtl"
+        style={{ backgroundColor: KAYAN_COLORS.void, overflow: "hidden" }}
+      >
+        {/* 0: BrandRevealScene (cinematic-dark) */}
+        <Sequence from={slotLen * 0} durationInFrames={slotLen}>
+          <BrandRevealScene
+            direction="cinematic-dark"
+            variationSeed="p3-brand"
+            kicker="KAYAN STUDIO · V3 LAUNCH"
+            tagline="هندسة بصرية تليق بمنتجك"
+            underlinePhrase="تليق بمنتجك"
+            storyLine="منصة إنتاج حتمية تصمم وتبني وتُخرج بهوية معمارية دقيقة"
+            pillars={["هندسة دقيقة", "حركة سينمائية", "أداء سحابي"]}
+          />
+        </Sequence>
+
+        {/* 1: KineticStatementScene (editorial-minimal light, zero cards!) */}
+        <Sequence from={slotLen * 1} durationInFrames={slotLen}>
+          <KineticStatementScene
+            direction="editorial-minimal"
+            variationSeed="p3-statement"
+            eyebrow="فلسفة الهندسة في كيان"
+            indexNumber="02"
+            lines={["التفاصيل الصغيرة", "تصنع الفارق", "عند كل مستخدم"]}
+            highlightPhrase="تصنع الفارق"
+            supportingCaption="إيقاع بصري نقي يركز الانتباه على الفكرة الجوهرية بدون ضجيج"
+          />
+        </Sequence>
+
+        {/* 2: ProcessTimelineScene (documentary dark, 4 steps) */}
+        <Sequence from={slotLen * 2} durationInFrames={slotLen}>
+          <ProcessTimelineScene
+            direction="documentary"
+            variationSeed="p3-process"
+            stepBadge="03"
+            stepLabel="المسار"
+            title="رحلة بناء التطبيق"
+            activeStepIndex={2}
+            steps={[
+              { title: "تحليل المنتج والمعمارية", detail: "تحديد النطاق وتجربة المستخدم", badge: "DAY 01" },
+              { title: "تصميم النظام والواجهات", detail: "مكونات متسقة وهوية عربية متقنة", badge: "DAY 04" },
+              { title: "تطوير الكود والاختبارات", detail: "بنية TypeScript قابلة للتوسع", badge: "LIVE" },
+              { title: "الإطلاق والمراقبة السحابية", detail: "أداء مستقر وجاهزية إنتاجية", badge: "DAY 14" },
+            ]}
+            footerNote="تسليم منضبط بمراحل قابلة للقياس"
+          />
+        </Sequence>
+
+        {/* 3: BeforeAfterScene (bold-advertising dark, reveal-wipe) */}
+        <Sequence from={slotLen * 3} durationInFrames={slotLen}>
+          <BeforeAfterScene
+            direction="bold-advertising"
+            variationSeed="p3-ba"
+            stepBadge="04"
+            stepLabel="التحول"
+            title="قبل وبعد هندسة كيان"
+            mode="reveal-wipe"
+            revealRatio={0.54}
+            before={{
+              label: "قبل",
+              tag: "LEGACY BUILD",
+              metric: "1.8s",
+              headline: "تطبيق بطيء ومعرض للانهيار",
+              points: ["تداخل في الواجهات والحالة", "توقف مفاجئ عند الذروة", "صيانة مكلفة لكل تحديث"],
+            }}
+            after={{
+              label: "بعد كيان",
+              tag: "KAYAN V3 ARCHITECTURE",
+              metric: "140ms",
+              headline: "استقرار وسرعة إنتاجية فائقة",
+              points: ["معمارية معزولة ونظيفة", "استقرار 99.98% تحت الضغط", "تحديثات سريعة بدون أعطال"],
+            }}
+            deltaBadge="+340% أسرع"
+            resultSummary="قفزة فورية في سرعة الاستجابة وثقة المستخدم"
+          />
+        </Sequence>
+
+        {/* 4: Extended VisualShowcaseScene (premium-light, phone + highlights) */}
+        <Sequence from={slotLen * 4} durationInFrames={slotLen}>
+          <VisualShowcaseScene
+            direction="premium-light"
+            variationSeed="p3-showcase"
+            stepBadge="05"
+            stepLabel="المنتج"
+            title="تطبيق كيان للموبايل"
+            deviceType="phone"
+            items={[
+              { label: "لوحة تحكم العميل", tag: "MOBILE APP", accent: KAYAN_COLORS.purple },
+            ]}
+            highlights={[
+              { icon: Zap, label: "استجابة", value: "18ms", tone: "brand" },
+              { icon: ShieldCheck, label: "حماية", value: "TLS 1.3", tone: "success" },
+              { icon: TrendingUp, label: "تقييم", value: "4.9", tone: "brand" },
+            ]}
+          />
+        </Sequence>
+
+        {/* 5: Extended StatChartScene (cinematic-dark, line chart via evolvePath) */}
+        <Sequence from={slotLen * 5} durationInFrames={slotLen}>
+          <StatChartScene
+            direction="cinematic-dark"
+            variationSeed="p3-line"
+            stepBadge="06"
+            stepLabel="البيانات"
+            title="نمو سرعة الإنجاز"
+            variant="line"
+            toValue={94.6}
+            format="decimal"
+            prefix="+"
+            suffix="%"
+            metricLabel="كفاءة الإنتاج الربعية"
+            comparisonSubtitle="Q1 – Q4 · MEASURED GROWTH"
+            highlightNote="ذروة الأداء في Q4"
+            linePoints={[
+              { label: "Q1", value: 28, valueLabel: "28%" },
+              { label: "Q2", value: 51, valueLabel: "51%" },
+              { label: "Q3", value: 74, valueLabel: "74%" },
+              { label: "Q4", value: 95, valueLabel: "95%", highlight: true },
+            ]}
+            insight="تحسن مستمر وموثق عبر جميع المشاريع"
+          />
+        </Sequence>
+
+        {/* 6: Extended StatChartScene (premium-light, kpi-grid) */}
+        <Sequence from={slotLen * 6} durationInFrames={slotLen}>
+          <StatChartScene
+            direction="premium-light"
+            variationSeed="p3-kpi"
+            stepBadge="07"
+            stepLabel="المؤشرات"
+            title="أرقام تعكس الجودة"
+            variant="kpi-grid"
+            toValue={99.9}
+            format="decimal"
+            prefix=""
+            suffix="%"
+            metricLabel="جاهزية الأنظمة السحابية"
+            comparisonSubtitle="PRODUCTION TELEMETRY · LIVE"
+            kpiCards={[
+              { label: "سرعة الإطلاق", value: 3.4, suffix: "x", delta: "+240%", tone: "success", format: "decimal", icon: Zap },
+              { label: "استقرار الخوادم", value: 99.9, suffix: "%", delta: "SLA", tone: "brand", format: "decimal", icon: ShieldCheck },
+              { label: "تراجع الأعطال", value: 84, prefix: "-", suffix: "%", delta: "QA", tone: "success", icon: CheckCircle2 },
+              { label: "زمن الاستجابة", value: 18, suffix: "ms", delta: "P95", tone: "neutral", icon: Activity },
+            ]}
+          />
+        </Sequence>
+
+        {/* 7: Extended ArchitectureFlowScene (futuristic-tech, data flow + latency + layer) */}
+        <Sequence from={slotLen * 7} durationInFrames={slotLen}>
+          <ArchitectureFlowScene
+            direction="futuristic-tech"
+            variationSeed="p3-arch"
+            stepBadge="08"
+            stepLabel="النظام"
+            title="تدفق البيانات الحقيقي"
+            showDataFlow
+            nodes={[
+              {
+                title: "بوابة الحافة والتوثيق",
+                subtitle: "حماية فورية وتوجيه ذكي للطلبات",
+                tag: "GATEWAY",
+                layer: "EDGE",
+                latency: "4ms",
+                status: "healthy",
+                accent: KAYAN_COLORS.info,
+                icon: ShieldCheck,
+                tone: "brand",
+              },
+              {
+                title: "محرك الخدمات الأساسية",
+                subtitle: "معالجة متوازية عالية الكفاءة",
+                tag: "CORE API",
+                layer: "CORE",
+                latency: "12ms",
+                status: "active",
+                accent: KAYAN_COLORS.purple,
+                icon: Cpu,
+                tone: "brand",
+              },
+              {
+                title: "طبقة التخزين والنسخ",
+                subtitle: "مزامنة فورية ونسخ احتياطي تلقائي",
+                tag: "STORAGE",
+                layer: "DATA",
+                latency: "2ms",
+                status: "healthy",
+                accent: KAYAN_COLORS.success,
+                icon: Database,
+                tone: "success",
+              },
+            ]}
+            statusLabel="DATA FLOW ACTIVE · 18ms END-TO-END"
+          />
+        </Sequence>
+
+        <SafeZoneOverlay
+          showSafeZones={showSafeZones}
+          platform="reels"
+          captionPosition="none"
+        />
+      </AbsoluteFill>
+    );
+  }
 
   if (mode === "directions") {
     const slot = Math.min(

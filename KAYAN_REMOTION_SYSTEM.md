@@ -149,19 +149,23 @@
 
 ---
 
-## 8. كتالوج القوالب المعتمدة (`src/templates/` + التفاعلية)
+## 8. كتالوج القوالب والمشاهد المعتمدة (`src/templates/` — مكتبة P3 الموسّعة)
 
-جميع القوالب تدعم `theme?: "dark" | "light"` (مع `LightContrastFrame` تلقائياً في الوضع الفاتح)، و`stepBadge?: string`، و**الإظهار التدريجي الحتمي (`Progressive Reveal`)**:
+جميع القوالب تدعم `theme?: "dark" | "light"`، و`direction?: CreativeDirectionName`، و`variationSeed?: string`، و`topClearancePx`، والمناطق الآمنة لـ Reels (`right: 15%`)، و**الإظهار التدريجي الحتمي (`Progressive Reveal`)**:
 
-| # | القالب / المكوّن | المسار | الاستخدام المثالي |
+| # | القالب / المشهد | المسار | الاستخدام المثالي (متى نختاره لتجنّب التكرار) |
 | --- | --- | --- | --- |
-| 1 | `HookKineticScene` | `src/templates/HookKineticScene.tsx` | افتتاحية خاطفة بعنوان 3D مجسّم وشارة بريق |
-| 2 | `SplitCompareScene` | `src/templates/SplitCompareScene.tsx` | مقارنة الخطأ (`#F43F5E`) مقابل الصواب (`#22C55E`) نقطة تلو الأخرى |
-| 3 | `VisualShowcaseScene` | `src/templates/VisualShowcaseScene.tsx` | عرض 1–3 لقطات واجهات حقيقية (`staticFile`) مع `Spotlight` 3D |
-| 4 | `CodeLiveScene` | `src/templates/CodeLiveScene.tsx` | محرر كود ملوّن بظهور تدريجي + Terminal نتائج نجاح (`✓`) |
-| 5 | `ArchitectureFlowScene` | `src/templates/ArchitectureFlowScene.tsx` | مخطط معماري SVG حي بعقد وحزم بيانات نابضة مرحلة بمرحلة |
-| 6 | `StatChartScene` | `src/templates/StatChartScene.tsx` | عدّاد رقمي متحرك وأعمدة نسب تصعد بالتتابع مع إضاءة كيان |
-| 7 | `OutroBrandScene` | `src/templates/OutroBrandScene.tsx` | خاتمة رسمية (`5–7s` حد أقصى) بـ `KayanLogo` و`KAYAN.DEV` وCTA مخصص |
-| 8 | التفاعل الحي (`BoundingBoxSelect` + `FannedCards3D` + `CommentCtaBox`) | `src/components/` | ريلز التفاعل وصيد التعليقات بمؤشر ماوس SVG وبطاقات 3D وكتابة متصلة |
+| 1 | `BrandRevealScene` *(جديد P3)* | `src/templates/BrandRevealScene.tsx` | افتتاحية قصة العلامة التجارية وإظهار الشعار داخل إطار هندسي حي (`evolvePath`) + ومضة ضوئية بدون CTA متابعة |
+| 2 | `HookKineticScene` | `src/templates/HookKineticScene.tsx` | افتتاحية سريعة لريلز تعليمي أو تسويقي بخطاف مباشر وبطاقة قيمة فورية |
+| 3 | `KineticStatementScene` *(جديد P3)* | `src/templates/KineticStatementScene.tsx` | ضربة نصية تحريرية كاملة بدون بطاقات (تكسر رتابة المشاهد المليئة بالـ Cards بين المراحل) |
+| 4 | `BeforeAfterScene` *(جديد P3)* | `src/templates/BeforeAfterScene.tsx` | تحوّل حي من "قبل" إلى "بعد" بفاصل منزلق (`reveal-wipe`) أو تحوّل بصري (`split-transform`) + شارة فرق الأداء |
+| 5 | `SplitCompareScene` | `src/templates/SplitCompareScene.tsx` | مقارنة تحليلية نقطية بين خيارين (`VS`) مع مقاييس زمنية أو تكلفة |
+| 6 | `ProcessTimelineScene` *(جديد P3)* | `src/templates/ProcessTimelineScene.tsx` | رحلة عمل من `3–5` خطوات بمسار تقدم عمودي حي (`evolvePath`) وتمييز واضح بين المكتمل والنشط والقادم |
+| 7 | `VisualShowcaseScene` *(موسّع P3)* | `src/templates/VisualShowcaseScene.tsx` | عرض منتجات وواجهات (`phone` / `browser` / `framed`) مع `imageFit` آمن + شارات مميزات (`highlights`) |
+| 8 | `CodeLiveScene` | `src/templates/CodeLiveScene.tsx` | محرر كود TypeScript بظهور تدريجي + Terminal نتائج موثقة |
+| 9 | `ArchitectureFlowScene` *(موسّع P3)* | `src/templates/ArchitectureFlowScene.tsx` | مخطط أنظمة ومعمارية بمسارات SVG حية + حزم تدفق بيانات (`showDataFlow`) ووسوم `layer` و`latency` |
+| 10 | `StatChartScene` *(موسّع P3)* | `src/templates/StatChartScene.tsx` | سرد بيانات بـ 3 أنماط (`bars` / `line` عبر `evolvePath` / `kpi-grid`) + عدّاد حتمي منسّق + تعليق نقطة محورية |
+| 11 | `OutroBrandScene` | `src/templates/OutroBrandScene.tsx` | خاتمة رسمية (`5–7s` حد أقصى) بـ `KayanLogo` و`KAYAN.DEV` وCTA الحفظ والمتابعة |
+| 12 | التفاعل الحي (`BoundingBoxSelect` + `FannedCards3D` + `CommentCtaBox`) | `src/components/` | ريلز التفاعل وصيد التعليقات بمؤشر ماوس SVG وبطاقات 3D وكتابة متصلة |
 
 - **شريط التقدم المرافق:** `src/components/ProgressBar.tsx` (`3px` يتكيّف تلقائياً مع `dark` و`light`).

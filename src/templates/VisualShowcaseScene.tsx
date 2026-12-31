@@ -1,8 +1,13 @@
 import React from "react";
-import { Activity, CheckCircle2, Layers, Sparkles } from "lucide-react";
+import {
+  Activity,
+  CheckCircle2,
+  Layers,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import {
   Img,
-  interpolate,
   spring,
   staticFile,
   useCurrentFrame,
@@ -13,11 +18,16 @@ import {
   KAYAN_COLORS,
   KAYAN_FONTS,
   KAYAN_SPRINGS,
+  STUDIO_BORDERS,
+  STUDIO_SHADOWS,
   resolveKineticPacing,
+  type CinemaTone,
+  type CreativeDirectionName,
   type SafeCaptionPlacement,
   type SafeZonePlatform,
   type VisualMood,
 } from "../brand/tokens";
+import { getCreativeDirection, resolveCreativeVariation } from "../brand/presets";
 import {
   SceneShell,
   StepBadgePill,
@@ -28,8 +38,12 @@ import {
   DeviceFrame,
   MaskedText,
   ParallaxLayer,
+  StudioSurface,
+  computeBeatMotion,
   type DeviceFrameVariant,
 } from "../components/cinema";
+
+export type ShowcaseDeviceType = "phone" | "browser" | "framed";
 
 export interface ShowcaseItem {
   label: string;
@@ -39,18 +53,35 @@ export interface ShowcaseItem {
   /** Image fit mode inside the device viewport (default "contain" prevents cropping logos/UI) */
   imageFit?: "contain" | "cover";
   accent?: string;
-  /** Optional device shell style (defaults to "browser") */
+  /** Optional device shell style (defaults to scene `deviceType` or "browser") */
   deviceVariant?: DeviceFrameVariant;
+  /** Optional per-item showcase device style including borderless "framed" gallery presentation */
+  deviceType?: ShowcaseDeviceType;
+}
+
+export interface ShowcaseHighlight {
+  icon: LucideIcon;
+  label: string;
+  value?: string;
+  tone?: CinemaTone;
 }
 
 export interface VisualShowcaseProps {
   theme?: SceneTheme;
+  /** Unified v3.0 Creative Direction */
+  direction?: CreativeDirectionName;
+  /** Deterministic variation seed */
+  variationSeed?: string;
   mood?: VisualMood;
   stepBadge?: string;
   stepLabel?: string;
   title: string;
   subtext?: string;
   items: ShowcaseItem[];
+  /** Scene-level presentation shell ("phone" | "browser" | "framed") */
+  deviceType?: ShowcaseDeviceType;
+  /** Optional floating feature callout badges choreographed inside Reels safe zones */
+  highlights?: ShowcaseHighlight[];
   captionClearance?: boolean;
   /** Optional top clearance in px when top captions are active */
   topClearancePx?: number;
@@ -65,11 +96,16 @@ const RichFallbackDashboard: React.FC<{
   tag: string;
   accent: string;
   isLight: boolean;
-}> = ({ label, tag, accent, isLight }) => {
+  compact?: boolean;
+}> = ({ label, tag, accent, isLight, compact = false }) => {
   const ink = isLight ? COLOR_PHILOSOPHY.neutral.light.ink : "#F8FAFC";
   const muted = isLight ? COLOR_PHILOSOPHY.neutral.light.inkMuted : "#94A3B8";
-  const cardBg = isLight ? "rgba(15, 23, 42, 0.04)" : "rgba(255, 255, 255, 0.045)";
-  const hairline = isLight ? "rgba(15, 23, 42, 0.09)" : "rgba(255, 255, 255, 0.09)";
+  const cardBg = isLight
+    ? "rgba(15, 23, 42, 0.04)"
+    : "rgba(255, 255, 255, 0.045)";
+  const hairline = isLight
+    ? "rgba(15, 23, 42, 0.09)"
+    : "rgba(255, 255, 255, 0.09)";
 
   return (
     <div
@@ -81,7 +117,7 @@ const RichFallbackDashboard: React.FC<{
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
             style={{
               background: `${accent}22`,
               border: `1.5px solid ${accent}66`,
@@ -93,7 +129,7 @@ const RichFallbackDashboard: React.FC<{
             <span
               style={{
                 fontFamily: KAYAN_FONTS.display,
-                fontSize: 24,
+                fontSize: compact ? 22 : 24,
                 fontWeight: 900,
                 color: ink,
               }}
@@ -104,7 +140,7 @@ const RichFallbackDashboard: React.FC<{
               dir="ltr"
               style={{
                 fontFamily: KAYAN_FONTS.mono,
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: 700,
                 color: muted,
                 textAlign: "right",
@@ -116,23 +152,27 @@ const RichFallbackDashboard: React.FC<{
         </div>
         <span
           dir="ltr"
-          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1"
           style={{
             background: "rgba(34, 197, 94, 0.14)",
             border: "1px solid rgba(34, 197, 94, 0.48)",
             color: isLight ? "#15803D" : "#86EFAC",
             fontFamily: KAYAN_FONTS.mono,
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: 800,
           }}
         >
-          <CheckCircle2 size={15} />
+          <CheckCircle2 size={14} />
           <span>99.9%</span>
         </span>
       </div>
 
-      {/* 3 Mini Metric Tiles */}
-      <div className="my-3 grid grid-cols-3 gap-3">
+      {/* Metric Tiles */}
+      <div
+        className={
+          compact ? "my-3 grid grid-cols-1 gap-2.5" : "my-3 grid grid-cols-3 gap-3"
+        }
+      >
         {[
           { k: "LATENCY", v: "18ms", pct: 86 },
           { k: "UPTIME", v: "99.9%", pct: 98 },
@@ -144,26 +184,28 @@ const RichFallbackDashboard: React.FC<{
             className="flex flex-col gap-1.5 rounded-2xl p-3.5"
             style={{ background: cardBg, border: `1px solid ${hairline}` }}
           >
-            <span
-              style={{
-                fontFamily: KAYAN_FONTS.mono,
-                fontSize: 13,
-                fontWeight: 700,
-                color: muted,
-              }}
-            >
-              {m.k}
-            </span>
-            <span
-              style={{
-                fontFamily: KAYAN_FONTS.mono,
-                fontSize: 26,
-                fontWeight: 900,
-                color: idx === 0 ? accent : ink,
-              }}
-            >
-              {m.v}
-            </span>
+            <div className="flex items-center justify-between">
+              <span
+                style={{
+                  fontFamily: KAYAN_FONTS.mono,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: muted,
+                }}
+              >
+                {m.k}
+              </span>
+              <span
+                style={{
+                  fontFamily: KAYAN_FONTS.mono,
+                  fontSize: compact ? 22 : 25,
+                  fontWeight: 900,
+                  color: idx === 0 ? accent : ink,
+                }}
+              >
+                {m.v}
+              </span>
+            </div>
             <div
               className="h-1.5 w-full overflow-hidden rounded-full"
               style={{ background: hairline }}
@@ -190,7 +232,7 @@ const RichFallbackDashboard: React.FC<{
           <span
             style={{
               fontFamily: KAYAN_FONTS.display,
-              fontSize: 20,
+              fontSize: compact ? 18 : 20,
               fontWeight: 700,
               color: ink,
             }}
@@ -202,12 +244,12 @@ const RichFallbackDashboard: React.FC<{
           dir="ltr"
           style={{
             fontFamily: KAYAN_FONTS.mono,
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: 800,
             color: accent,
           }}
         >
-          v2.1 READY
+          v3.0 READY
         </span>
       </div>
     </div>
@@ -215,20 +257,23 @@ const RichFallbackDashboard: React.FC<{
 };
 
 /**
- * Template #3 (v2.1 Visual Excellence): VisualShowcaseScene
- * Upgraded from legacy v1.0 to full Cinema v2.1:
- * - "ad-impact" / "premium-light" studio mood + MaskedText headline.
- * - Real DeviceFrame presentation with 3D perspective & sequential focal spotlight.
- * - High-craft dashboard UI fallback when `imagePath` is omitted (zero flat gray wireframes).
+ * Template #3 (v3.0 Extended Product Showcase): VisualShowcaseScene
+ * - 100% backward compatible with v2.1 props.
+ * - Supports `direction` + `variationSeed`, `deviceType` ("phone" | "browser" | "framed"),
+ *   controlled 3D perspective, and safe-zone-aligned floating `highlights` badges.
  */
 export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
-  theme = "dark",
+  theme,
+  direction,
+  variationSeed,
   mood,
   stepBadge,
   stepLabel,
   title,
   subtext,
   items,
+  deviceType,
+  highlights,
   captionClearance = false,
   topClearancePx = 0,
   showSafeZones = false,
@@ -237,11 +282,20 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const isLight = theme === "light";
-  const neutral = COLOR_PHILOSOPHY.neutral[theme];
+
+  const dirPreset = direction ? getCreativeDirection(direction) : null;
+  const effectiveTheme: SceneTheme = theme ?? dirPreset?.baseTheme ?? "dark";
+  const isLight = effectiveTheme === "light";
+  const neutral = COLOR_PHILOSOPHY.neutral[effectiveTheme];
   const pacing = resolveKineticPacing(fps);
+  const variation = direction
+    ? resolveCreativeVariation(direction, variationSeed ?? "showcase")
+    : null;
 
   const cards = items.slice(0, 3);
+  const badgeList = (highlights ?? []).slice(0, 3);
+  const hasHighlights = badgeList.length > 0;
+
   const headSp = spring({
     frame,
     fps,
@@ -260,13 +314,15 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
     (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
 
   const resolvedMood: VisualMood =
-    mood ?? (isLight ? "premium-light" : "ad-impact");
+    mood ?? direction ?? (isLight ? "premium-light" : "ad-impact");
 
   return (
     <SceneShell
-      theme={theme}
+      theme={effectiveTheme}
+      direction={direction}
+      variationSeed={variationSeed}
       mood={resolvedMood}
-      accentHex={COLOR_PHILOSOPHY.accent.brand}
+      accentHex={variation?.accentHex ?? COLOR_PHILOSOPHY.accent.brand}
       cameraPreset="subtle"
       showSafeZones={showSafeZones}
       safeZonePlatform={safeZonePlatform}
@@ -276,7 +332,7 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
         className="flex h-full w-full flex-col items-center justify-between py-2"
         style={{
           paddingTop: topClearancePx > 0 ? topClearancePx : undefined,
-          paddingBottom: captionClearance ? 170 : 16,
+          paddingBottom: captionClearance ? 170 : 14,
         }}
       >
         {/* Header */}
@@ -290,13 +346,13 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
           <StepBadgePill
             stepBadge={stepBadge}
             stepLabel={stepLabel}
-            theme={theme}
+            theme={effectiveTheme}
           />
           <MaskedText
             as="h2"
             text={title}
-            theme={theme}
-            fontSize={68}
+            theme={effectiveTheme}
+            fontSize={64}
             fontWeight={900}
             lineHeight={1.2}
             delayFrames={2}
@@ -307,7 +363,7 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
               className="m-0"
               style={{
                 fontFamily: KAYAN_FONTS.display,
-                fontSize: 33,
+                fontSize: 31,
                 fontWeight: 600,
                 color: neutral.inkMuted,
               }}
@@ -317,10 +373,13 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
           )}
         </div>
 
-        {/* Showcase DeviceFrames Arena */}
-        <div className="mt-3 flex w-full flex-1 flex-col items-center justify-center gap-5">
+        {/* Showcase DeviceFrames / Framed Gallery Arena */}
+        <div className="mt-2 flex w-full flex-1 flex-col items-center justify-center gap-4">
           {cards.map((item, i) => {
-            const enterF = Math.max(2, Math.round(pacing.fastEntrance * (0.4 + i * 0.7)));
+            const enterF = Math.max(
+              2,
+              Math.round(pacing.fastEntrance * (0.4 + i * 0.7))
+            );
             const s0 = spotStart + i * spotSpan;
             const s1 = s0 + spotSpan;
             const isSpot =
@@ -339,8 +398,87 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
                   ? KAYAN_COLORS.orange
                   : KAYAN_COLORS.info);
 
-            const frameH =
-              cards.length === 1 ? 560 : cards.length === 2 ? 350 : 250;
+            const resolvedType: ShowcaseDeviceType =
+              item.deviceType ??
+              item.deviceVariant ??
+              deviceType ??
+              "browser";
+
+            const isPhone = resolvedType === "phone";
+            const isFramed = resolvedType === "framed";
+            const frameW = isPhone ? 450 : 828;
+            const frameH = isPhone
+              ? hasHighlights
+                ? 620
+                : 720
+              : cards.length === 1
+                ? hasHighlights
+                  ? 480
+                  : 560
+                : cards.length === 2
+                  ? hasHighlights
+                    ? 315
+                    : 350
+                  : 242;
+
+            const innerContent = item.imagePath ? (
+              <div
+                className="relative flex h-full w-full items-center justify-center"
+                style={{
+                  background: isLight ? "#FFFFFF" : "#0A0B10",
+                  padding: item.imageFit === "cover" ? 0 : "20px 28px 44px",
+                }}
+              >
+                <Img
+                  src={staticFile(item.imagePath)}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: item.imageFit ?? "contain",
+                    objectPosition: "center",
+                    display: "block",
+                  }}
+                />
+                <div
+                  className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full px-3.5 py-1"
+                  style={{
+                    background: "rgba(10, 11, 16, 0.84)",
+                    border: `1px solid ${accent}88`,
+                  }}
+                >
+                  <AnimatedIcon
+                    icon={Sparkles}
+                    tone="brand"
+                    theme="dark"
+                    size={16}
+                    capsule={false}
+                    glow={false}
+                    pulse={false}
+                    sheen={false}
+                    startFrame={enterF}
+                  />
+                  <span
+                    dir="ltr"
+                    style={{
+                      fontFamily: KAYAN_FONTS.mono,
+                      fontSize: 16,
+                      fontWeight: 800,
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    {item.tag}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <RichFallbackDashboard
+                label={item.label}
+                tag={item.tag}
+                accent={accent}
+                isLight={isLight}
+                compact={isPhone}
+              />
+            );
 
             return (
               <ParallaxLayer
@@ -355,81 +493,125 @@ export const VisualShowcaseScene: React.FC<VisualShowcaseProps> = ({
                   transform: `scale(${spotScale.toFixed(4)})`,
                 }}
               >
-                <DeviceFrame
-                  variant={item.deviceVariant ?? "browser"}
-                  theme={theme}
-                  url={item.label}
-                  badge={item.tag}
-                  width={828}
-                  height={frameH}
-                  perspective3D
-                  rotateXDeg={2.2}
-                  rotateYDeg={i % 2 === 0 ? -2.8 : 2.8}
-                  enterDelayFrames={enterF}
-                  enterDurationFrames={pacing.fastEntrance}
-                >
-                  {item.imagePath ? (
+                {isFramed ? (
+                  <div
+                    style={{
+                      width: frameW,
+                      height: frameH,
+                      borderRadius: STUDIO_BORDERS.radius.xl,
+                      padding: 10,
+                      background: `linear-gradient(145deg, ${accent}44 0%, ${isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.08)"} 55%, ${KAYAN_COLORS.orange}33 100%)`,
+                      boxShadow: STUDIO_SHADOWS[effectiveTheme].device,
+                      transform: `perspective(1500px) rotateX(2deg) rotateY(${i % 2 === 0 ? -2.2 : 2.2}deg)`,
+                    }}
+                  >
                     <div
-                      className="relative flex h-full w-full items-center justify-center"
+                      className="relative h-full w-full overflow-hidden"
                       style={{
-                        background: isLight ? "#FFFFFF" : "#0A0B10",
-                        padding: item.imageFit === "cover" ? 0 : "20px 28px 44px",
+                        borderRadius: STUDIO_BORDERS.radius.lg,
+                        border: `1px solid ${neutral.hairline}`,
                       }}
                     >
-                      <Img
-                        src={staticFile(item.imagePath)}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: item.imageFit ?? "contain",
-                          objectPosition: "center",
-                          display: "block",
-                        }}
-                      />
-                      <div
-                        className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full px-3.5 py-1"
-                        style={{
-                          background: "rgba(10, 11, 16, 0.82)",
-                          border: `1px solid ${accent}88`,
-                        }}
-                      >
-                        <AnimatedIcon
-                          icon={Sparkles}
-                          tone="brand"
-                          theme="dark"
-                          size={16}
-                          capsule={false}
-                          glow={false}
-                          pulse={false}
-                          sheen={false}
-                          startFrame={enterF}
-                        />
-                        <span
-                          dir="ltr"
-                          style={{
-                            fontFamily: KAYAN_FONTS.mono,
-                            fontSize: 16,
-                            fontWeight: 800,
-                            color: "#FFFFFF",
-                          }}
-                        >
-                          {item.tag}
-                        </span>
-                      </div>
+                      {innerContent}
                     </div>
-                  ) : (
-                    <RichFallbackDashboard
-                      label={item.label}
-                      tag={item.tag}
-                      accent={accent}
-                      isLight={isLight}
-                    />
-                  )}
-                </DeviceFrame>
+                  </div>
+                ) : (
+                  <DeviceFrame
+                    variant={isPhone ? "phone" : "browser"}
+                    theme={effectiveTheme}
+                    url={item.label}
+                    badge={item.tag}
+                    width={frameW}
+                    height={frameH}
+                    perspective3D
+                    rotateXDeg={2.2}
+                    rotateYDeg={i % 2 === 0 ? -2.8 : 2.8}
+                    enterDelayFrames={enterF}
+                    enterDurationFrames={pacing.fastEntrance}
+                  >
+                    {innerContent}
+                  </DeviceFrame>
+                )}
               </ParallaxLayer>
             );
           })}
         </div>
+
+        {/* Choreographed Safe-Zone Feature Callout Badges */}
+        {hasHighlights && (
+          <div
+            className="mt-3 grid w-full gap-3"
+            style={{
+              gridTemplateColumns: `repeat(${badgeList.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {badgeList.map((badge, idx) => {
+              const beat = computeBeatMotion(frame, fps, {
+                preset: dirPreset?.defaultMotionPreset ?? "elastic",
+                startFrame: Math.round(durationInFrames * 0.24),
+                delayFrames: idx * 5,
+                direction: "up",
+                distance: 18,
+              });
+              return (
+                <div key={idx} style={beat.style}>
+                  <StudioSurface
+                    theme={effectiveTheme}
+                    accent={badge.tone === "success" ? "success" : "brand"}
+                    animateEntrance={false}
+                    radius={18}
+                    padding="12px 14px"
+                    sheen={false}
+                    elevation="sm"
+                  >
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <AnimatedIcon
+                          icon={badge.icon}
+                          tone={badge.tone ?? "brand"}
+                          theme={effectiveTheme}
+                          size={20}
+                          capsule
+                          glow={false}
+                          pulse={false}
+                          sheen={false}
+                          startFrame={Math.round(durationInFrames * 0.24) + idx * 5}
+                        />
+                        <span
+                          className="truncate"
+                          style={{
+                            fontFamily: KAYAN_FONTS.display,
+                            fontSize: 21,
+                            fontWeight: 800,
+                            color: neutral.ink,
+                          }}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                      {badge.value && (
+                        <span
+                          dir="ltr"
+                          className="shrink-0"
+                          style={{
+                            fontFamily: KAYAN_FONTS.mono,
+                            fontSize: 19,
+                            fontWeight: 900,
+                            color: isLight
+                              ? KAYAN_COLORS.purple
+                              : KAYAN_COLORS.purpleHi,
+                          }}
+                        >
+                          {badge.value}
+                        </span>
+                      )}
+                    </div>
+                  </StudioSurface>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </SceneShell>
   );

@@ -22,10 +22,12 @@ import {
   MOTION_EASING,
   resolveKineticPacing,
   type CinemaTone,
+  type CreativeDirectionName,
   type SafeCaptionPlacement,
   type SafeZonePlatform,
   type VisualMood,
 } from "../brand/tokens";
+import { getCreativeDirection, resolveCreativeVariation } from "../brand/presets";
 import {
   SceneShell,
   StepBadgePill,
@@ -47,10 +49,20 @@ export interface ArchNode {
   icon?: LucideIcon;
   /** Optional tone for the node AnimatedIcon */
   tone?: CinemaTone;
+  /** Optional per-node latency or live telemetry readout (e.g. "12ms", "99.98%") */
+  latency?: string;
+  /** Optional architectural layer grouping badge (e.g. "EDGE", "CORE", "DATA") */
+  layer?: string;
+  /** Optional live status dot ("active" | "healthy" | "warning") */
+  status?: "active" | "healthy" | "warning";
 }
 
 export interface ArchitectureFlowProps {
   theme?: SceneTheme;
+  /** Unified v3.0 Creative Direction */
+  direction?: CreativeDirectionName;
+  /** Deterministic variation seed */
+  variationSeed?: string;
   mood?: VisualMood;
   stepBadge?: string;
   stepLabel?: string;
@@ -58,6 +70,8 @@ export interface ArchitectureFlowProps {
   subtext?: string;
   nodes: ArchNode[];
   statusLabel?: string;
+  /** Animate data-flow pulse packets traveling along `@remotion/paths` connectors (default true) */
+  showDataFlow?: boolean;
   captionClearance?: boolean;
   topClearancePx?: number;
   /** Optional QA SafeZone overlay (false by default) */
@@ -87,7 +101,9 @@ const DEFAULT_ARCH_TONES: CinemaTone[] = [
  * subtitles, and progressive `@remotion/paths` arrows + flowing data packets.
  */
 export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
-  theme = "dark",
+  theme,
+  direction,
+  variationSeed,
   mood,
   stepBadge,
   stepLabel,
@@ -95,6 +111,7 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
   subtext,
   nodes,
   statusLabel = "LIVE PIPELINE · 99.9% UPTIME",
+  showDataFlow = true,
   captionClearance = false,
   topClearancePx = 0,
   showSafeZones = false,
@@ -104,9 +121,14 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const t = frame / fps;
-  const isLight = theme === "light";
-  const neutral = COLOR_PHILOSOPHY.neutral[theme];
+  const dirPreset = direction ? getCreativeDirection(direction) : null;
+  const effectiveTheme: SceneTheme = theme ?? dirPreset?.baseTheme ?? "dark";
+  const isLight = effectiveTheme === "light";
+  const neutral = COLOR_PHILOSOPHY.neutral[effectiveTheme];
   const pacing = resolveKineticPacing(fps);
+  const variation = direction
+    ? resolveCreativeVariation(direction, variationSeed ?? "arch")
+    : null;
 
   const list = nodes.slice(0, 4);
   const headSp = spring({
@@ -136,15 +158,17 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
     (topClearancePx > 0 ? "top" : captionClearance ? "bottom" : "none");
 
   const resolvedMood: VisualMood =
-    mood ?? (isLight ? "premium-light" : "tech-env");
+    mood ?? direction ?? (isLight ? "premium-light" : "tech-env");
 
   const connectorHeight = list.length <= 3 ? 58 : 42;
 
   return (
     <SceneShell
-      theme={theme}
+      theme={effectiveTheme}
+      direction={direction}
+      variationSeed={variationSeed}
       mood={resolvedMood}
-      accentHex={COLOR_PHILOSOPHY.accent.brand}
+      accentHex={variation?.accentHex ?? COLOR_PHILOSOPHY.accent.brand}
       cameraPreset="subtle"
       showSafeZones={showSafeZones}
       safeZonePlatform={safeZonePlatform}
@@ -168,12 +192,12 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
           <StepBadgePill
             stepBadge={stepBadge}
             stepLabel={stepLabel}
-            theme={theme}
+            theme={effectiveTheme}
           />
           <MaskedText
             as="h2"
             text={title}
-            theme={theme}
+            theme={effectiveTheme}
             fontSize={68}
             fontWeight={900}
             lineHeight={1.2}
@@ -198,7 +222,7 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
         {/* Tightly-Proportioned Architecture Stage (ZERO barren vertical void!) */}
         <div className="flex w-full flex-1 flex-col items-center justify-center">
           <StudioSurface
-            theme={theme}
+            theme={effectiveTheme}
             accent="none"
             animateEntrance
             delayFrames={Math.max(2, Math.round(pacing.fastEntrance * 0.35))}
@@ -271,10 +295,24 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
                 const pktPhase = (((t * 0.9 - i * 0.28) % 1) + 1) % 1;
                 const pktY = 6 + (connectorHeight - 20) * pktPhase;
                 const pktOpacity =
-                  pipeProgress > 0.9
+                  showDataFlow && pipeProgress > 0.9
                     ? Math.min(1, pktPhase / 0.18) *
                       Math.min(1, (1 - pktPhase) / 0.18)
                     : 0;
+                const pkt2Phase = (pktPhase + 0.5) % 1;
+                const pkt2Y = 6 + (connectorHeight - 20) * pkt2Phase;
+                const pkt2Opacity =
+                  showDataFlow && pipeProgress > 0.9
+                    ? Math.min(1, pkt2Phase / 0.18) *
+                      Math.min(1, (1 - pkt2Phase) / 0.18) *
+                      0.7
+                    : 0;
+                const statusDotColor =
+                  node.status === "warning"
+                    ? KAYAN_COLORS.warning
+                    : node.status === "healthy"
+                      ? KAYAN_COLORS.success
+                      : accent;
 
                 return (
                   <React.Fragment key={i}>
@@ -309,7 +347,7 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
                         <AnimatedIcon
                           icon={NodeIcon}
                           tone={nodeTone}
-                          theme={theme}
+                          theme={effectiveTheme}
                           size={26}
                           capsule
                           glow={false}
@@ -319,22 +357,41 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
                           durationFrames={pacing.fastEntrance}
                         />
                         <div className="flex flex-col text-right">
-                          <span
-                            style={{
-                              fontFamily: KAYAN_FONTS.display,
-                              fontSize: 32,
-                              fontWeight: 900,
-                              lineHeight: 1.24,
-                              color: neutral.ink,
-                            }}
-                          >
-                            {node.title}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              style={{
+                                fontFamily: KAYAN_FONTS.display,
+                                fontSize: 30,
+                                fontWeight: 900,
+                                lineHeight: 1.24,
+                                color: neutral.ink,
+                              }}
+                            >
+                              {node.title}
+                            </span>
+                            {node.layer && (
+                              <span
+                                dir="ltr"
+                                className="rounded px-2 py-0.5"
+                                style={{
+                                  background: isLight
+                                    ? "rgba(15,23,42,0.06)"
+                                    : "rgba(255,255,255,0.07)",
+                                  fontFamily: KAYAN_FONTS.mono,
+                                  fontSize: 12,
+                                  fontWeight: 800,
+                                  color: neutral.inkMuted,
+                                }}
+                              >
+                                {node.layer}
+                              </span>
+                            )}
+                          </div>
                           {node.subtitle && (
                             <span
                               style={{
                                 fontFamily: KAYAN_FONTS.display,
-                                fontSize: 22,
+                                fontSize: 21,
                                 fontWeight: 600,
                                 color: neutral.inkMuted,
                               }}
@@ -345,20 +402,48 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
                         </div>
                       </div>
 
-                      <span
-                        dir="ltr"
-                        className="shrink-0 rounded-full px-3.5 py-1.5"
-                        style={{
-                          background: `${accent}1A`,
-                          border: `1.5px solid ${accent}88`,
-                          color: isLight ? accent : "#F8FAFC",
-                          fontFamily: KAYAN_FONTS.mono,
-                          fontSize: 18,
-                          fontWeight: 800,
-                        }}
-                      >
-                        {node.tag}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {node.latency && (
+                          <span
+                            dir="ltr"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1"
+                            style={{
+                              background: isLight
+                                ? "rgba(15,23,42,0.05)"
+                                : "rgba(255,255,255,0.06)",
+                              border: `1px solid ${neutral.hairline}`,
+                              fontFamily: KAYAN_FONTS.mono,
+                              fontSize: 15,
+                              fontWeight: 800,
+                              color: neutral.inkSecondary,
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: 7,
+                                height: 7,
+                                borderRadius: "9999px",
+                                background: statusDotColor,
+                              }}
+                            />
+                            {node.latency}
+                          </span>
+                        )}
+                        <span
+                          dir="ltr"
+                          className="shrink-0 rounded-full px-3.5 py-1.5"
+                          style={{
+                            background: `${accent}1A`,
+                            border: `1.5px solid ${accent}88`,
+                            color: isLight ? accent : "#F8FAFC",
+                            fontFamily: KAYAN_FONTS.mono,
+                            fontSize: 17,
+                            fontWeight: 800,
+                          }}
+                        >
+                          {node.tag}
+                        </span>
+                      </div>
                     </div>
 
                     {hasNext && (
@@ -408,14 +493,32 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
                             />
                           )}
                           {pktOpacity > 0.02 && (
+                            <>
+                              <circle
+                                cx={24}
+                                cy={pktY}
+                                r={9}
+                                fill={accent}
+                                opacity={pktOpacity * 0.28}
+                              />
+                              <circle
+                                cx={24}
+                                cy={pktY}
+                                r={5}
+                                fill="#FFFFFF"
+                                stroke={accent}
+                                strokeWidth={2.5}
+                                opacity={pktOpacity}
+                              />
+                            </>
+                          )}
+                          {pkt2Opacity > 0.02 && (
                             <circle
                               cx={24}
-                              cy={pktY}
-                              r={5}
-                              fill="#FFFFFF"
-                              stroke={accent}
-                              strokeWidth={2.5}
-                              opacity={pktOpacity}
+                              cy={pkt2Y}
+                              r={3.5}
+                              fill={accent}
+                              opacity={pkt2Opacity}
                             />
                           )}
                         </svg>
@@ -451,7 +554,7 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowProps> = ({
           <AnimatedIcon
             icon={CheckCircle2}
             tone="success"
-            theme={theme}
+            theme={effectiveTheme}
             size={20}
             capsule={false}
             glow={false}
