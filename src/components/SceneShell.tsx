@@ -11,11 +11,17 @@ import {
   VISUAL_MOODS,
   computeSafeZones,
   type CameraPresetName,
+  type CreativeDirectionName,
   type SafeCaptionPlacement,
   type SafeZoneMode,
   type SafeZonePlatform,
   type VisualMood,
 } from "../brand/tokens";
+import {
+  getCreativeDirection,
+  normalizeCreativeDirection,
+  resolveCreativeVariation,
+} from "../brand/presets";
 import { CinematicCamera, SafeZoneOverlay } from "./cinema";
 import { LightContrastFrame } from "./LightContrastFrame";
 
@@ -25,7 +31,11 @@ export interface SceneShellProps {
   theme?: SceneTheme;
   accentHex?: string;
   children: React.ReactNode;
-  /** Reusable visual mood treatment ("cinematic-dark" | "premium-light" | "tech-env" | "editorial-minimal" | "ad-impact") */
+  /** Unified v3.0 Creative Direction (6 coherent studio directions) */
+  direction?: CreativeDirectionName;
+  /** Deterministic variation seed (varies spotlight angle, ambient orbs, and accents with zero randomness) */
+  variationSeed?: string;
+  /** Legacy/reusable visual mood treatment (100% v2.1 backward compatible) */
   mood?: VisualMood;
   /** Camera motion preset (default "subtle" for crisp, non-distracting motion) */
   cameraPreset?: CameraPresetName;
@@ -46,15 +56,17 @@ export interface SceneShellProps {
 }
 
 /**
- * KAYAN Cinema v2.1 — SceneShell
- * Unified Dark/Light Studio Canvas supporting 5 configurable Visual Moods,
- * zero-blur radial lighting & vignette depth, pre-baked CPU-safe film grain,
- * and platform-accurate safe zones (`right: 15%` clear on vertical Reels).
+ * KAYAN Cinema v3.0 (v2.1-compatible) — SceneShell
+ * Unified Dark/Light Studio Canvas supporting all 6 Creative Directions +
+ * deterministic variation seeds, zero-blur radial lighting & vignette depth,
+ * pre-baked CPU-safe film grain, and platform-accurate Reels safe zones.
  */
 export const SceneShell: React.FC<SceneShellProps> = ({
-  theme = "dark",
-  accentHex = COLOR_PHILOSOPHY.accent.brand,
+  theme,
+  accentHex,
   children,
+  direction,
+  variationSeed,
   mood,
   cameraPreset = "subtle",
   disableCamera = false,
@@ -70,10 +82,23 @@ export const SceneShell: React.FC<SceneShellProps> = ({
   const { fps, width, height } = useVideoConfig();
   const t = frame / fps;
 
-  if (theme === "light") {
+  // Backward-compatible resolution:
+  // - If `theme` is explicitly passed, honor it (preserves v2.1 `<SceneShell theme="dark" mood="editorial-minimal">`).
+  // - If `theme` is omitted and `direction` is passed, inherit `preset.baseTheme`.
+  // - Otherwise default to `"dark"`.
+  const directionPreset = direction ? getCreativeDirection(direction) : null;
+  const effectiveTheme: SceneTheme =
+    theme ?? directionPreset?.baseTheme ?? "dark";
+
+  if (effectiveTheme === "light") {
+    const lightDirection: CreativeDirectionName | undefined =
+      direction ??
+      (mood === "editorial-minimal" ? "editorial-minimal" : undefined);
     return (
       <LightContrastFrame
         accentHex={accentHex}
+        direction={lightDirection}
+        variationSeed={variationSeed}
         mood={mood === "editorial-minimal" ? "editorial-minimal" : "premium-light"}
         cameraPreset={cameraPreset}
         disableCamera={disableCamera}
@@ -90,9 +115,37 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     );
   }
 
-  const resolvedMood: VisualMood = mood ?? "cinematic-dark";
-  const moodSpec = VISUAL_MOODS[resolvedMood];
+  const resolvedMood: VisualMood = direction ?? mood ?? "cinematic-dark";
+  const normalizedDir = normalizeCreativeDirection(resolvedMood);
+  const preset = getCreativeDirection(normalizedDir);
+  const variation = variationSeed
+    ? resolveCreativeVariation(normalizedDir, variationSeed)
+    : null;
+
+  // Use VISUAL_MOODS when dark theme is explicitly forced on a light-native direction (e.g. OutroBrandScene dark editorial-minimal)
+  const moodSpec =
+    preset.baseTheme === "dark"
+      ? preset.backdrop
+      : VISUAL_MOODS[resolvedMood] ?? VISUAL_MOODS["cinematic-dark"];
+
+  const spotlightGradient = variation
+    ? moodSpec.spotlight.replace(
+        /at\s+\d+%\s+\d+%/,
+        `at ${variation.spotlightOrigin.xPct}% ${variation.spotlightOrigin.yPct}%`
+      )
+    : moodSpec.spotlight;
+  const resolvedAccent =
+    accentHex ??
+    variation?.accentHex ??
+    (direction ? preset.palette.accentPrimary : COLOR_PHILOSOPHY.accent.brand);
+  const resolvedSecondaryAccent =
+    variation?.secondaryAccentHex ??
+    (direction ? preset.palette.accentSecondary : COLOR_PHILOSOPHY.accent.cta);
+  const diagonalAngle = variation?.diagonalAngleDeg ?? -38;
+  const cameraSeed = variation?.ambientSeed ?? `kayan-${resolvedMood}`;
+
   const neutral = COLOR_PHILOSOPHY.neutral.dark;
+  const stageInk = direction ? preset.palette.ink : neutral.ink;
 
   const isPortraitRef =
     width === KAYAN_CANVAS.width && height === KAYAN_CANVAS.height;
@@ -131,7 +184,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
       dir="rtl"
       style={{
         backgroundColor: disableCamera ? moodSpec.canvas : "transparent",
-        color: neutral.ink,
+        color: stageInk,
         overflow: "hidden",
       }}
     >
@@ -145,10 +198,12 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               top: -130,
               left: -260,
               width: 880,
-              height: 110,
+              height: normalizedDir === "bold-advertising" ? 136 : 110,
               background:
-                "linear-gradient(180deg, transparent 0%, rgba(108,58,237,0.14) 50%, transparent 100%)",
-              transform: `translate3d(${(Math.sin(t * 0.5) * 16).toFixed(1)}px, ${(Math.sin(t * 0.5) * 16).toFixed(1)}px, 0) rotate(-38deg)`,
+                normalizedDir === "bold-advertising"
+                  ? "linear-gradient(180deg, transparent 0%, rgba(108,58,237,0.22) 50%, transparent 100%)"
+                  : "linear-gradient(180deg, transparent 0%, rgba(108,58,237,0.14) 50%, transparent 100%)",
+              transform: `translate3d(${(Math.sin(t * 0.5) * 16).toFixed(1)}px, ${(Math.sin(t * 0.5) * 16).toFixed(1)}px, 0) rotate(${diagonalAngle}deg)`,
             }}
           />
           <div
@@ -158,10 +213,12 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               bottom: -120,
               right: -250,
               width: 880,
-              height: 110,
+              height: normalizedDir === "bold-advertising" ? 136 : 110,
               background:
-                "linear-gradient(180deg, transparent 0%, rgba(225,75,34,0.14) 50%, transparent 100%)",
-              transform: `translate3d(${(-Math.cos(t * 0.48) * 14).toFixed(1)}px, ${(-Math.cos(t * 0.48) * 14).toFixed(1)}px, 0) rotate(-38deg)`,
+                normalizedDir === "bold-advertising"
+                  ? "linear-gradient(180deg, transparent 0%, rgba(225,75,34,0.22) 50%, transparent 100%)"
+                  : "linear-gradient(180deg, transparent 0%, rgba(225,75,34,0.14) 50%, transparent 100%)",
+              transform: `translate3d(${(-Math.cos(t * 0.48) * 14).toFixed(1)}px, ${(-Math.cos(t * 0.48) * 14).toFixed(1)}px, 0) rotate(${diagonalAngle}deg)`,
             }}
           />
         </>
@@ -194,6 +251,96 @@ export const SceneShell: React.FC<SceneShellProps> = ({
         />
       )}
 
+      {/* Futuristic-Tech Subtle Corner Telemetry Brackets (pure CSS hairlines, zero blur) */}
+      {moodSpec.showTelemetryBrackets && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute"
+          style={{
+            top: safeTop - 16,
+            left: safeLeft - 14,
+            width: usableW + 28,
+            height: usableH + 32,
+            opacity: 0.42,
+          }}
+        >
+          <span
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: 24,
+              height: 24,
+              borderTop: "2px solid rgba(56, 189, 248, 0.72)",
+              borderLeft: "2px solid rgba(56, 189, 248, 0.72)",
+            }}
+          />
+          <span
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              width: 24,
+              height: 24,
+              borderTop: "2px solid rgba(56, 189, 248, 0.72)",
+              borderRight: "2px solid rgba(56, 189, 248, 0.72)",
+            }}
+          />
+          <span
+            style={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              width: 24,
+              height: 24,
+              borderBottom: "2px solid rgba(56, 189, 248, 0.72)",
+              borderLeft: "2px solid rgba(56, 189, 248, 0.72)",
+            }}
+          />
+          <span
+            style={{
+              position: "absolute",
+              bottom: 0,
+              right: 0,
+              width: 24,
+              height: 24,
+              borderBottom: "2px solid rgba(56, 189, 248, 0.72)",
+              borderRight: "2px solid rgba(56, 189, 248, 0.72)",
+            }}
+          />
+        </div>
+      )}
+
+      {/* Documentary Restrained Filmic Framing Rules */}
+      {moodSpec.showCinemaRules && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute"
+            style={{
+              top: safeTop - 22,
+              left: safeLeft,
+              width: usableW,
+              height: 1,
+              background:
+                "linear-gradient(90deg, transparent 0%, rgba(226,206,175,0.28) 20%, rgba(226,206,175,0.28) 80%, transparent 100%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute"
+            style={{
+              top: safeTop + usableH + 20,
+              left: safeLeft,
+              width: usableW,
+              height: 1,
+              background:
+                "linear-gradient(90deg, transparent 0%, rgba(226,206,175,0.28) 20%, rgba(226,206,175,0.28) 80%, transparent 100%)",
+            }}
+          />
+        </>
+      )}
+
       {/* Platform-Safe Content Container */}
       <div
         className="relative z-10 flex flex-col items-center justify-center"
@@ -219,16 +366,17 @@ export const SceneShell: React.FC<SceneShellProps> = ({
           theme="dark"
           preset={cameraPreset}
           backgroundColor={moodSpec.canvas}
-          spotlightGradient={moodSpec.spotlight}
+          spotlightGradient={spotlightGradient}
           vignetteGradient={moodSpec.vignette}
           enableZoom={enableCameraZoom}
           enableAmbientLight={enableAmbientLight}
-          ambientAccentHex={accentHex}
-          ambientSecondaryHex={COLOR_PHILOSOPHY.accent.cta}
+          ambientAccentHex={resolvedAccent}
+          ambientSecondaryHex={resolvedSecondaryAccent}
           ambientPrimaryOpacity={moodSpec.ambientPrimaryOpacity}
           ambientSecondaryOpacity={moodSpec.ambientSecondaryOpacity}
           enableFilmGrain={enableFilmGrain}
-          seed={`kayan-${resolvedMood}`}
+          grainOpacity={moodSpec.grainOpacity}
+          seed={cameraSeed}
         >
           {stageContent}
         </CinematicCamera>

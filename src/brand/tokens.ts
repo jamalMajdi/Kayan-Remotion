@@ -44,12 +44,29 @@ export const KAYAN_COLORS = {
 export type CinemaTheme = "dark" | "light";
 export type CinemaTone = "brand" | "danger" | "success" | "neutral";
 export type MotionIntensity = "subtle" | "balanced" | "energetic";
-export type VisualMood =
+export type MotionPresetName =
+  | "cinematic"
+  | "kinetic-type"
+  | "organic"
+  | "technical"
+  | "elastic"
+  | "dramatic";
+export type TransitionName =
+  | "smartWhip"
+  | "contrastFlip"
+  | "clipWipe"
+  | "scalePush"
+  | "lightSweep"
+  | "panelSlide";
+export type CreativeDirectionName =
   | "cinematic-dark"
-  | "premium-light"
-  | "tech-env"
   | "editorial-minimal"
-  | "ad-impact";
+  | "bold-advertising"
+  | "futuristic-tech"
+  | "documentary"
+  | "premium-light";
+export type LegacyVisualMoodAlias = "tech-env" | "ad-impact";
+export type VisualMood = CreativeDirectionName | LegacyVisualMoodAlias;
 export type SafeZoneMode = "platform" | "symmetric";
 
 /* ============================================================================
@@ -582,30 +599,70 @@ export interface VisualMoodSpec {
   ambientSecondaryOpacity: number;
   showDiagonalAccents: boolean;
   showLightRibbons: boolean;
+  /** Optional grain opacity override for the mood */
+  grainOpacity?: number;
+  /** Optional subtle HUD corner telemetry brackets (futuristic-tech) */
+  showTelemetryBrackets?: boolean;
+  /** Optional crisp editorial masthead/footer hairline rules (editorial-minimal) */
+  showEditorialRules?: boolean;
+  /** Optional restrained documentary framing rules (documentary) */
+  showCinemaRules?: boolean;
 }
 
+const FUTURISTIC_TECH_MOOD: VisualMoodSpec = {
+  canvas: "#060B14",
+  spotlight:
+    "radial-gradient(ellipse 72% 48% at 50% 28%, rgba(56,189,248,0.15) 0%, rgba(108,58,237,0.09) 52%, transparent 100%)",
+  vignette:
+    "radial-gradient(ellipse 82% 76% at 50% 50%, transparent 50%, rgba(2,6,14,0.64) 100%)",
+  pattern: "coordinates",
+  patternOpacity: 0.058,
+  ambientPrimaryOpacity: 0.16,
+  ambientSecondaryOpacity: 0.10,
+  showDiagonalAccents: false,
+  showLightRibbons: false,
+  grainOpacity: 0.026,
+  showTelemetryBrackets: true,
+};
+
+const BOLD_ADVERTISING_MOOD: VisualMoodSpec = {
+  canvas: "#07070D",
+  spotlight:
+    "radial-gradient(ellipse 70% 54% at 50% 34%, rgba(108,58,237,0.26) 0%, rgba(225,75,34,0.14) 48%, transparent 82%)",
+  vignette:
+    "radial-gradient(ellipse 78% 74% at 50% 50%, transparent 46%, rgba(0,0,0,0.66) 100%)",
+  pattern: "grid",
+  patternOpacity: 0.030,
+  ambientPrimaryOpacity: 0.24,
+  ambientSecondaryOpacity: 0.18,
+  showDiagonalAccents: true,
+  showLightRibbons: false,
+  grainOpacity: 0.032,
+};
+
 /**
- * KAYAN v2.1 Reusable Visual Treatments (Mood Presets)
- * Gives different scene types distinct creative atmosphere while preserving KAYAN identity.
+ * KAYAN v3.0 (v2.1-compatible) Reusable Visual Treatments (Mood Presets)
+ * Covers all 6 Creative Directions plus legacy v2.1 aliases (`tech-env`, `ad-impact`).
  */
 export const VISUAL_MOODS: Record<VisualMood, VisualMoodSpec> = {
   "cinematic-dark": {
-    canvas: "#090B11",
+    canvas: "#080A10",
     spotlight:
-      "radial-gradient(ellipse 74% 52% at 50% 24%, rgba(108,58,237,0.16) 0%, rgba(15,23,42,0.06) 55%, transparent 100%)",
+      "radial-gradient(ellipse 74% 52% at 50% 24%, rgba(108,58,237,0.17) 0%, rgba(15,23,42,0.06) 55%, transparent 100%)",
     vignette:
-      "radial-gradient(ellipse 84% 78% at 50% 50%, transparent 56%, rgba(0,0,0,0.52) 100%)",
+      "radial-gradient(ellipse 84% 78% at 50% 50%, transparent 54%, rgba(0,0,0,0.56) 100%)",
     pattern: "grid",
     patternOpacity: 0.032,
     ambientPrimaryOpacity: 0.18,
     ambientSecondaryOpacity: 0.12,
     showDiagonalAccents: true,
     showLightRibbons: false,
+    grainOpacity: 0.036,
   },
   "premium-light": {
-    canvas: "#F8FAFC",
+    canvas: "#FAFAF9",
     spotlight:
-      "radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255,255,255,0.95) 0%, rgba(241,245,249,0.35) 60%, transparent 100%)",
+      "radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255,255,255,0.96) 0%, rgba(241,245,249,0.38) 60%, transparent 100%)",
     vignette:
       "radial-gradient(ellipse 88% 82% at 50% 50%, transparent 62%, rgba(15,23,42,0.06) 100%)",
     pattern: "dots",
@@ -614,46 +671,43 @@ export const VISUAL_MOODS: Record<VisualMood, VisualMoodSpec> = {
     ambientSecondaryOpacity: 0.06,
     showDiagonalAccents: false,
     showLightRibbons: true,
-  },
-  "tech-env": {
-    canvas: "#070C15",
-    spotlight:
-      "radial-gradient(ellipse 70% 48% at 50% 30%, rgba(56,189,248,0.14) 0%, rgba(108,58,237,0.08) 52%, transparent 100%)",
-    vignette:
-      "radial-gradient(ellipse 82% 76% at 50% 50%, transparent 52%, rgba(2,6,14,0.62) 100%)",
-    pattern: "coordinates",
-    patternOpacity: 0.055,
-    ambientPrimaryOpacity: 0.16,
-    ambientSecondaryOpacity: 0.10,
-    showDiagonalAccents: false,
-    showLightRibbons: false,
+    grainOpacity: 0.020,
   },
   "editorial-minimal": {
     canvas: "#0A0C12",
     spotlight:
-      "radial-gradient(ellipse 66% 48% at 50% 42%, rgba(108,58,237,0.14) 0%, rgba(225,75,34,0.06) 46%, transparent 100%)",
+      "radial-gradient(ellipse 66% 48% at 50% 42%, rgba(108,58,237,0.13) 0%, rgba(225,75,34,0.05) 46%, transparent 100%)",
     vignette:
-      "radial-gradient(ellipse 80% 76% at 50% 50%, transparent 50%, rgba(0,0,0,0.58) 100%)",
+      "radial-gradient(ellipse 80% 76% at 50% 50%, transparent 52%, rgba(0,0,0,0.56) 100%)",
     pattern: "none",
     patternOpacity: 0,
-    ambientPrimaryOpacity: 0.12,
-    ambientSecondaryOpacity: 0.08,
+    ambientPrimaryOpacity: 0.10,
+    ambientSecondaryOpacity: 0.06,
     showDiagonalAccents: false,
     showLightRibbons: false,
+    grainOpacity: 0.022,
+    showEditorialRules: true,
   },
-  "ad-impact": {
-    canvas: "#08090F",
+  "bold-advertising": BOLD_ADVERTISING_MOOD,
+  "futuristic-tech": FUTURISTIC_TECH_MOOD,
+  documentary: {
+    canvas: "#0F1115",
     spotlight:
-      "radial-gradient(ellipse 68% 52% at 50% 36%, rgba(108,58,237,0.24) 0%, rgba(225,75,34,0.12) 48%, transparent 82%)",
+      "radial-gradient(ellipse 76% 46% at 50% 22%, rgba(226,206,175,0.11) 0%, rgba(108,58,237,0.05) 54%, transparent 100%)",
     vignette:
-      "radial-gradient(ellipse 78% 74% at 50% 50%, transparent 48%, rgba(0,0,0,0.64) 100%)",
-    pattern: "grid",
-    patternOpacity: 0.028,
-    ambientPrimaryOpacity: 0.22,
-    ambientSecondaryOpacity: 0.16,
-    showDiagonalAccents: true,
+      "radial-gradient(ellipse 76% 72% at 50% 50%, transparent 44%, rgba(5,6,9,0.66) 100%)",
+    pattern: "none",
+    patternOpacity: 0,
+    ambientPrimaryOpacity: 0.10,
+    ambientSecondaryOpacity: 0.07,
+    showDiagonalAccents: false,
     showLightRibbons: false,
+    grainOpacity: 0.044,
+    showCinemaRules: true,
   },
+  // Backward-compatible v2.1 aliases
+  "tech-env": FUTURISTIC_TECH_MOOD,
+  "ad-impact": BOLD_ADVERTISING_MOOD,
 };
 
 export const CAMERA_PRESETS = {

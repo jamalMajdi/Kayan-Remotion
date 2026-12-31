@@ -1,4 +1,4 @@
-# KAYAN Remotion System — دستور استوديو كيان الرسمي (`v2.0 Cinema Polish`)
+# KAYAN Remotion System — دستور استوديو كيان الرسمي (`v3.0 Motion, Transitions & Creative Directions`)
 
 الدليل الإلزامي المعتمد لأي وكيل أو مطوّر يعمل على إنتاج فيديوهات فريق **كيان (`KAYAN.DEV`)** داخل **`D:\V\kayan-remotion\`** باستخدام **Remotion v4 (React + TypeScript + Tailwind CSS v4)** مع توافق كامل مع الرندر السحابي على **Linux CPU** (بدون Three.js أو WebGL أو اعتماد على GPU).
 
@@ -79,6 +79,47 @@
 | 5 | `DeviceFrame` | `src/components/cinema/DeviceFrame.tsx` | إطار احترافي للهاتف (`phone`) والمتصفح (`browser`) بمنظور 3D خفيف ودخول/خروج متزامن مع المشهد |
 | 6 | `SafeZoneOverlay` | `src/components/cinema/SafeZoneOverlay.tsx` | طبقة فحص بصري للمناطق الآمنة والكابشن (`showSafeZones={false}` افتراضياً حتى لا تظهر في الرندر النهائي) |
 | 7 | `SmartWhipTransition` + `smartWhip()` | `src/components/cinema/SmartWhipTransition.tsx` | انتقال خاطف (`directional-wipe` / `zoom-through`) بمدة `6–8` إطارات وتمويه اتجاهي خفيف محصور داخل نافذة الانتقال فقط (صفر Blur دائم) |
+| 8 | `ParallaxLayer` | `src/components/cinema/ParallaxLayer.tsx` | فصل عمق حتمي (`translate3d` خالص، يدمج `style.transform` بأمان بدون طمس الحركة) |
+| 9 | `MOTION_PRESETS` + `useBeatMotion` / `useExitMotion` / `useMotionContinuity` | `src/components/cinema/motion.ts` | محرك حركة حتمي قابل للتحجيم مع أي `FPS` بـ 6 لغات حركة (`cinematic`, `kinetic-type`, `organic`, `technical`, `elastic`, `dramatic`) وحفظ زخم الاتجاه بين المشاهد |
+| 10 | `contrastFlip` / `clipWipe` / `scalePush` / `lightSweep` / `panelSlide` + `pickContextTransition()` | `src/components/cinema/transitions.ts` | مكتبة انتقالات CPU-only بدون Blur وبدون إطارات سوداء + اختيار سياقي يمنع تكرار نفس الانتقال مرتين متتاليتين |
+
+---
+
+## 5.1 محرك الحركة والانتقالات (`Phase P2`)
+
+- **لغات الحركة (`src/components/cinema/motion.ts`):**
+  - `cinematic`: دخول هادئ بـ `expoOut` وتقريب طفيف وانسياب حتمي.
+  - `kinetic-type`: كشف تحريري خاطف واستقرار نظيف بدون اهتزاز (`cinemaTight`).
+  - `organic`: منحنى سلس مع انسياب عضوي حتمي عبر `@remotion/noise`.
+  - `technical`: انطباق ميكانيكي دقيق بدون أي ارتداد (`zero overshoot`).
+  - `elastic`: نابض مرن للشارات وأزرار CTA.
+  - `dramatic`: تأكيد بصري عالي التباين للحظات الذروة.
+  - الدوال: `useBeatMotion(opts)`، `computeBeatMotion(frame, fps, opts)` (للقوائم المتتابعة)، `useExitMotion(opts)`، و`useMotionContinuity(opts)` لنقل الزخم الاتجاهي بسلاسة بين المشاهد المتتالية.
+- **مكتبة الانتقالات (`src/components/cinema/transitions.ts`):**
+  - `smartWhip()`: انتقال خاطف (`directional-wipe` / `zoom-through`).
+  - `contrastFlip()`: جسر إضاءة/تعرّض مخصص لتحولات الداكن ↔ الفاتح بدون وميض مزعج أو سواد.
+  - `clipWipe()`: كشف هندسي حاد عبر CSS `clip-path` (4 اتجاهات + `diagonal` + `inset` بدون Blur).
+  - `scalePush()`: انتقال عمق كاميرا (`push-in` / `pull-out`) للدخول إلى الواجهات أو الكود أو المعمارية.
+  - `lightSweep()`: مسحة شعاع ضوئي متدرج (بدون CSS Blur) تكشف المشهد التالي.
+  - `panelSlide()`: انزلاق لوحي تحريري متناسق مع عمق Parallax وخط فاصل رفيع.
+  - `pickContextTransition(fromCtx, toCtx, { previous, seed, fps })`: يختار الانتقال الأنسب سياقياً ويمنع تكرار الانتقال السابق مباشرةً.
+
+---
+
+## 5.2 نظام التوجهات الإبداعية الستة (`Phase P4 — src/brand/presets.ts`)
+
+تطوّر نظام `VISUAL_MOODS` إلى **6 توجهات إبداعية متكاملة** (`CREATIVE_DIRECTIONS`) مع حفظ التوافق العكسي الكامل مع أسماء v2.1 (`tech-env` → `futuristic-tech`، `ad-impact` → `bold-advertising`):
+
+| التوجه الإبداعي (`direction`) | الأساس (`baseTheme`) | الطابع البصري والملمس | الحركة الافتراضية | الانتقالات المفضلة | الكثافة |
+| --- | --- | --- | --- | --- | --- |
+| `cinematic-dark` | `dark` | أوبسيديان عميق (`#080A10`) + إضاءة علوية موجهة + خطوط مائلة خفيفة | `cinematic` | `scalePush`, `lightSweep` | `balanced` |
+| `editorial-minimal` | `light` | ألاباستر تحريري (`#F5F4F0`) + مسافات بيضاء سخية + خطوط فاصلة `1.5px` بدون ضجيج | `kinetic-type` | `clipWipe`, `panelSlide` | `airy` |
+| `bold-advertising` | `dark` | تباين عالٍ (`#07070D`) + إضاءة ثنائية (بنفسجي + برتقالي) + حضور إعلاني حاسم | `elastic` / `dramatic` | `smartWhip`, `lightSweep` | `balanced` |
+| `futuristic-tech` | `dark` | أردوازي تقني (`#060B14`) + شبكة إحداثيات سيان + أقواس Telemetry ركنية | `technical` | `panelSlide`, `clipWipe` | `dense` |
+| `documentary` | `dark` | فحمي دافئ (`#0F1115`) + إضاءة دافئة هادئة + Vignette ناعم + خطوط سينمائية وملمس Grain أعلى | `organic` / `cinematic` | `contrastFlip`, `scalePush` | `airy` |
+| `premium-light` | `light` | بورسلين فاخر (`#FAFAF9`) + ظلال ناعمة متعددة الطبقات + شبكة نقاط + شريط كيان علوي/سفلي | `cinematic` / `kinetic-type` | `contrastFlip`, `clipWipe` | `balanced` |
+
+- **التنويع الحتمي بالبذرة (`resolveCreativeVariation(direction, seed)`):** يولّد تنويعاً حتمياً (صفر `Math.random()`) لزاوية الإضاءة (`spotlightOrigin`)، وبذرة الإضاءة المحيطية (`ambientSeed`)، وزاوية الخطوط المائلة، واختيار الانتقال الأساسي/الثانوي، وموضع التمييز — ويدعمه كل من `SceneShell` و`LightContrastFrame` عبر الخاصيتين الاختياريتين `direction` و`variationSeed`.
 
 ---
 

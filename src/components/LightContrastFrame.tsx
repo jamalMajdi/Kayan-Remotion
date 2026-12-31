@@ -4,20 +4,28 @@ import {
   COLOR_PHILOSOPHY,
   KAYAN_CANVAS,
   KAYAN_COLORS,
-  VISUAL_MOODS,
   computeSafeZones,
   type CameraPresetName,
+  type CreativeDirectionName,
   type SafeCaptionPlacement,
   type SafeZoneMode,
   type SafeZonePlatform,
   type VisualMood,
 } from "../brand/tokens";
+import {
+  getCreativeDirection,
+  resolveCreativeVariation,
+} from "../brand/presets";
 import { CinematicCamera, SafeZoneOverlay } from "./cinema";
 
 export interface LightContrastFrameProps {
   children: React.ReactNode;
   /** Optional accent color for subtle ambient glow (85/15 philosophy) */
   accentHex?: string;
+  /** Unified v3.0 Creative Direction (e.g. "premium-light" | "editorial-minimal") */
+  direction?: CreativeDirectionName;
+  /** Deterministic variation seed (varies spotlight angle and ambient orbs cleanly) */
+  variationSeed?: string;
   /** Visual mood treatment (defaults to "premium-light") */
   mood?: VisualMood;
   /** Camera zoom/tilt preset (defaults to "subtle" so light surfaces stay calm) */
@@ -39,14 +47,16 @@ export interface LightContrastFrameProps {
 }
 
 /**
- * KAYAN Cinema v2.1 — LightContrastFrame
- * Premium porcelain light canvas with soft diffused key-light spotlight,
- * subtle vignette depth, pre-baked CPU-safe film grain, and true platform
- * safe-zone alignment (zero intrusion into vertical Reels right-side action rail).
+ * KAYAN Cinema v3.0 (v2.1-compatible) — LightContrastFrame
+ * Refined porcelain (`#FAFAF9`) and editorial alabaster (`#F5F4F0`) light canvas
+ * with soft diffused key-light spotlight, subtle vignette depth, pre-baked CPU-safe
+ * film grain, deterministic variation support, and true platform safe-zone alignment.
  */
 export const LightContrastFrame: React.FC<LightContrastFrameProps> = ({
   children,
-  accentHex = COLOR_PHILOSOPHY.accent.brand,
+  accentHex,
+  direction,
+  variationSeed,
   mood = "premium-light",
   cameraPreset = "subtle",
   disableCamera = false,
@@ -59,8 +69,23 @@ export const LightContrastFrame: React.FC<LightContrastFrameProps> = ({
   captionPosition = "top",
 }) => {
   const { width, height } = useVideoConfig();
-  const neutral = COLOR_PHILOSOPHY.neutral.light;
-  const moodSpec = VISUAL_MOODS[mood] ?? VISUAL_MOODS["premium-light"];
+  const resolvedDirection: CreativeDirectionName =
+    direction === "editorial-minimal" || mood === "editorial-minimal"
+      ? "editorial-minimal"
+      : "premium-light";
+  const preset = getCreativeDirection(resolvedDirection);
+  const variation = variationSeed
+    ? resolveCreativeVariation(resolvedDirection, variationSeed)
+    : null;
+  const moodSpec = preset.backdrop;
+  const canvasHex = preset.palette.canvas;
+  const inkHex = preset.palette.ink;
+  const spotlightGradient = variation ? variation.spotlight : moodSpec.spotlight;
+  const resolvedAccent =
+    accentHex ?? variation?.accentHex ?? COLOR_PHILOSOPHY.accent.brand;
+  const resolvedSecondaryAccent =
+    variation?.secondaryAccentHex ?? COLOR_PHILOSOPHY.accent.cta;
+  const cameraSeed = variation?.ambientSeed ?? `kayan-light-${resolvedDirection}`;
 
   const isPortraitRef =
     width === KAYAN_CANVAS.width && height === KAYAN_CANVAS.height;
@@ -98,8 +123,8 @@ export const LightContrastFrame: React.FC<LightContrastFrameProps> = ({
     <AbsoluteFill
       dir="rtl"
       style={{
-        backgroundColor: disableCamera ? neutral.canvas : "transparent",
-        color: neutral.ink,
+        backgroundColor: disableCamera ? canvasHex : "transparent",
+        color: inkHex,
         overflow: "hidden",
       }}
     >
@@ -119,7 +144,35 @@ export const LightContrastFrame: React.FC<LightContrastFrameProps> = ({
         />
       )}
 
-      {/* Restrained Top & Bottom KAYAN Hairline Ribbons */}
+      {/* Editorial-Minimal Crisp Hairline Rules (high-whitespace print feel) */}
+      {moodSpec.showEditorialRules && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute"
+            style={{
+              top: safeTop - 18,
+              left: safeLeft,
+              width: usableW,
+              height: 1.5,
+              background: "rgba(17, 19, 24, 0.18)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute"
+            style={{
+              top: safeTop + usableH + 16,
+              left: safeLeft,
+              width: usableW,
+              height: 1.5,
+              background: "rgba(17, 19, 24, 0.18)",
+            }}
+          />
+        </>
+      )}
+
+      {/* Restrained Top & Bottom KAYAN Hairline Ribbons (premium-light) */}
       {moodSpec.showLightRibbons && (
         <>
           <div
@@ -163,17 +216,18 @@ export const LightContrastFrame: React.FC<LightContrastFrameProps> = ({
         <CinematicCamera
           theme="light"
           preset={cameraPreset}
-          backgroundColor={neutral.canvas}
-          spotlightGradient={moodSpec.spotlight}
+          backgroundColor={canvasHex}
+          spotlightGradient={spotlightGradient}
           vignetteGradient={moodSpec.vignette}
           enableZoom={enableCameraZoom}
           enableAmbientLight={enableAmbientLight}
-          ambientAccentHex={accentHex}
-          ambientSecondaryHex={COLOR_PHILOSOPHY.accent.cta}
+          ambientAccentHex={resolvedAccent}
+          ambientSecondaryHex={resolvedSecondaryAccent}
           ambientPrimaryOpacity={moodSpec.ambientPrimaryOpacity}
           ambientSecondaryOpacity={moodSpec.ambientSecondaryOpacity}
           enableFilmGrain={enableFilmGrain}
-          seed="kayan-light-shell"
+          grainOpacity={moodSpec.grainOpacity}
+          seed={cameraSeed}
         >
           {stageContent}
         </CinematicCamera>

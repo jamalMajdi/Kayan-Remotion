@@ -26,7 +26,13 @@ import {
   KAYAN_COLORS,
   KAYAN_FONTS,
   resolveKineticPacing,
+  type CreativeDirectionName,
 } from "../brand/tokens";
+import {
+  CREATIVE_DIRECTIONS,
+  CREATIVE_DIRECTION_LIST,
+  resolveCreativeVariation,
+} from "../brand/presets";
 import { ProgressBar } from "../components/ProgressBar";
 import { SceneShell, StepBadgePill } from "../components/SceneShell";
 import {
@@ -39,8 +45,16 @@ import {
   MaskedText,
   SafeZoneOverlay,
   StudioSurface,
+  clipWipe,
+  contrastFlip,
+  lightSweep,
+  panelSlide,
+  scalePush,
   smartWhip,
   smartWhipTiming,
+  transitionTiming,
+  useBeatMotion,
+  useMotionContinuity,
 } from "../components/cinema";
 import {
   ArchitectureFlowScene,
@@ -362,11 +376,256 @@ const IntegratedMobileScenarioScene: React.FC = () => {
   );
 };
 
+const DirectionQaSlide: React.FC<{
+  direction: CreativeDirectionName;
+  index: number;
+  seed: string;
+}> = ({ direction, index, seed }) => {
+  const preset = CREATIVE_DIRECTIONS[direction];
+  const variation = resolveCreativeVariation(direction, seed);
+  const isLight = preset.baseTheme === "light";
+  const beat = useBeatMotion({
+    preset: preset.defaultMotionPreset,
+    startFrame: 0,
+    direction: "up",
+    seed: `qa-${direction}`,
+  });
+  const continuity = useMotionContinuity({
+    incomingDirection: index % 2 === 0 ? "left" : "up",
+    preset: preset.defaultMotionPreset,
+  });
+
+  return (
+    <SceneShell
+      direction={direction}
+      variationSeed={seed}
+      cameraPreset="subtle"
+      captionPosition="none"
+    >
+      <div
+        className="flex h-full w-full flex-col items-center justify-between py-8"
+        style={{
+          paddingTop: preset.density === "airy" ? 130 : 96,
+          paddingBottom: preset.density === "airy" ? 90 : 54,
+          ...continuity.style,
+        }}
+      >
+        <div className="flex w-full flex-col items-center gap-4 text-center">
+          <div className="inline-flex items-center gap-3">
+            <StepBadgePill
+              stepBadge={`0${index + 1}`}
+              stepLabel={preset.labelAr}
+              theme={preset.baseTheme}
+            />
+            <span
+              dir="ltr"
+              className="rounded-full px-4 py-1.5"
+              style={{
+                background: isLight
+                  ? "rgba(15, 23, 42, 0.06)"
+                  : "rgba(255, 255, 255, 0.07)",
+                border: `1px solid ${preset.palette.border}`,
+                fontFamily: KAYAN_FONTS.mono,
+                fontSize: 18,
+                fontWeight: 800,
+                letterSpacing: preset.typography.letterSpacingEn,
+                color: preset.palette.inkSecondary,
+              }}
+            >
+              {preset.labelEn}
+            </span>
+          </div>
+
+          <MaskedText
+            as="h2"
+            text={`اتجاه ${preset.labelAr} لهوية كيان`}
+            underlinePhrase={preset.labelAr}
+            underlineColor={variation.accentHex}
+            theme={preset.baseTheme}
+            fontSize={64}
+            fontWeight={preset.typography.headlineWeight}
+            lineHeight={preset.typography.lineHeightAr}
+            delayFrames={0}
+          />
+          <p
+            className="m-0 max-w-[760px]"
+            style={{
+              fontFamily: KAYAN_FONTS.display,
+              fontSize: 30,
+              fontWeight: preset.typography.bodyWeight,
+              color: preset.palette.inkMuted,
+            }}
+          >
+            تباين قراءة مدروس وتناسق إضاءة وحركة حتمية على معالجات Linux CPU
+          </p>
+        </div>
+
+        <div className="w-full" style={beat.style}>
+          <StudioSurface
+            theme={preset.baseTheme}
+            accent={
+              direction === "bold-advertising"
+                ? "cta"
+                : direction === "futuristic-tech"
+                  ? "brand"
+                  : "none"
+            }
+            animateEntrance={false}
+            radius={preset.surface.radius}
+            sheen={preset.surface.enableSheen}
+            sheenIntensity={preset.surface.sheenIntensity}
+            padding={preset.density === "airy" ? "34px 36px" : "26px 30px"}
+            style={{
+              background: preset.surface.fill,
+              borderColor: preset.surface.border,
+              boxShadow: preset.surface.shadow,
+            }}
+          >
+            <div className="flex flex-col gap-5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <AnimatedIcon
+                    icon={
+                      direction === "futuristic-tech"
+                        ? Cpu
+                        : direction === "bold-advertising"
+                          ? Zap
+                          : direction === "documentary"
+                            ? Layers
+                            : Sparkles
+                    }
+                    tone={direction === "bold-advertising" ? "danger" : "brand"}
+                    theme={preset.baseTheme}
+                    size={28}
+                    capsule
+                    startFrame={2}
+                    pulse={false}
+                  />
+                  <div className="flex flex-col text-right">
+                    <span
+                      style={{
+                        fontFamily: KAYAN_FONTS.display,
+                        fontSize: 32,
+                        fontWeight: 800,
+                        color: preset.palette.ink,
+                      }}
+                    >
+                      حزمة التوجه الإبداعي
+                    </span>
+                    <span
+                      dir="ltr"
+                      style={{
+                        fontFamily: KAYAN_FONTS.mono,
+                        fontSize: 17,
+                        fontWeight: 700,
+                        color: preset.palette.inkMuted,
+                        textAlign: "right",
+                      }}
+                    >
+                      motion: {preset.defaultMotionPreset} · density: {preset.density}
+                    </span>
+                  </div>
+                </div>
+                <span
+                  dir="ltr"
+                  className="rounded-full px-4 py-1.5"
+                  style={{
+                    background: `${variation.accentHex}20`,
+                    border: `1.5px solid ${variation.accentHex}77`,
+                    color: isLight ? preset.palette.ink : "#FFFFFF",
+                    fontFamily: KAYAN_FONTS.mono,
+                    fontSize: 18,
+                    fontWeight: 800,
+                  }}
+                >
+                  {variation.primaryTransition}
+                </span>
+              </div>
+
+              <div
+                className="grid grid-cols-3 gap-3 pt-2"
+                style={{ borderTop: `1px solid ${preset.palette.hairline}` }}
+              >
+                {[
+                  { k: "THEME", v: preset.baseTheme.toUpperCase() },
+                  {
+                    k: "LIGHT",
+                    v: `${variation.spotlightOrigin.xPct}%/${variation.spotlightOrigin.yPct}%`,
+                  },
+                  { k: "TRANSITION", v: variation.secondaryTransition },
+                ].map((cell) => (
+                  <div
+                    key={cell.k}
+                    dir="ltr"
+                    className="flex flex-col gap-1 rounded-xl px-3.5 py-2.5"
+                    style={{
+                      background: isLight
+                        ? "rgba(15, 23, 42, 0.035)"
+                        : "rgba(255, 255, 255, 0.04)",
+                      border: `1px solid ${preset.palette.hairline}`,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: KAYAN_FONTS.mono,
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: preset.palette.inkMuted,
+                      }}
+                    >
+                      {cell.k}
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: KAYAN_FONTS.mono,
+                        fontSize: 20,
+                        fontWeight: 800,
+                        color: preset.palette.ink,
+                      }}
+                    >
+                      {cell.v}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </StudioSurface>
+        </div>
+
+        <div
+          dir="ltr"
+          className="inline-flex items-center gap-3 rounded-full px-5 py-2"
+          style={{
+            background: isLight
+              ? "rgba(15, 23, 42, 0.05)"
+              : "rgba(255, 255, 255, 0.06)",
+            border: `1px solid ${preset.palette.hairline}`,
+            fontFamily: KAYAN_FONTS.mono,
+            fontSize: 18,
+            fontWeight: 700,
+            color: preset.palette.inkSecondary,
+          }}
+        >
+          <span
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: "9999px",
+              background: variation.accentHex,
+            }}
+          />
+          <span>KAYAN v3.0 · {direction} · seed:{seed}</span>
+        </div>
+      </div>
+    </SceneShell>
+  );
+};
+
 export interface StudioTemplatesSmokeProps {
   /** Optional QA SafeZoneOverlay check toggle (defaults strictly to false) */
   showSafeZones?: boolean;
-  /** Optional verification mode: "cinema" (default 6-scene smoke) or "showcase" (VisualShowcase + StatChart QA) */
-  mode?: "cinema" | "showcase";
+  /** Optional verification mode: "cinema" (default 6-scene smoke), "showcase", "directions" (6 P4 directions), or "transitions" (5 P2 transitions) */
+  mode?: "cinema" | "showcase" | "directions" | "transitions";
 }
 
 export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
@@ -375,6 +634,79 @@ export const StudioTemplatesSmoke: React.FC<StudioTemplatesSmokeProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  if (mode === "directions") {
+    const slot = Math.min(
+      CREATIVE_DIRECTION_LIST.length - 1,
+      Math.floor(frame / 60)
+    );
+    const dir = CREATIVE_DIRECTION_LIST[slot];
+    return (
+      <AbsoluteFill
+        dir="rtl"
+        style={{ backgroundColor: KAYAN_COLORS.void, overflow: "hidden" }}
+      >
+        <DirectionQaSlide direction={dir} index={slot} seed="p4-qa" />
+        <SafeZoneOverlay
+          showSafeZones={showSafeZones}
+          platform="reels"
+          captionPosition="none"
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (mode === "transitions") {
+    const segDur = 40;
+    const tDur = 10;
+    return (
+      <AbsoluteFill
+        dir="rtl"
+        style={{ backgroundColor: KAYAN_COLORS.void, overflow: "hidden" }}
+      >
+        <TransitionSeries>
+          <TransitionSeries.Sequence durationInFrames={segDur}>
+            <DirectionQaSlide direction="cinematic-dark" index={0} seed="tr-0" />
+          </TransitionSeries.Sequence>
+          <TransitionSeries.Transition
+            presentation={contrastFlip({ fromTheme: "dark", toTheme: "light" })}
+            timing={transitionTiming(fps, tDur)}
+          />
+          <TransitionSeries.Sequence durationInFrames={segDur}>
+            <DirectionQaSlide direction="premium-light" index={5} seed="tr-1" />
+          </TransitionSeries.Sequence>
+          <TransitionSeries.Transition
+            presentation={clipWipe({ direction: "from-right" })}
+            timing={transitionTiming(fps, tDur)}
+          />
+          <TransitionSeries.Sequence durationInFrames={segDur}>
+            <DirectionQaSlide direction="futuristic-tech" index={3} seed="tr-2" />
+          </TransitionSeries.Sequence>
+          <TransitionSeries.Transition
+            presentation={scalePush({ mode: "push-in" })}
+            timing={transitionTiming(fps, tDur)}
+          />
+          <TransitionSeries.Sequence durationInFrames={segDur}>
+            <DirectionQaSlide direction="bold-advertising" index={2} seed="tr-3" />
+          </TransitionSeries.Sequence>
+          <TransitionSeries.Transition
+            presentation={lightSweep({ direction: "right-to-left" })}
+            timing={transitionTiming(fps, tDur)}
+          />
+          <TransitionSeries.Sequence durationInFrames={segDur}>
+            <DirectionQaSlide direction="editorial-minimal" index={1} seed="tr-4" />
+          </TransitionSeries.Sequence>
+          <TransitionSeries.Transition
+            presentation={panelSlide({ direction: "from-right" })}
+            timing={transitionTiming(fps, tDur)}
+          />
+          <TransitionSeries.Sequence durationInFrames={segDur}>
+            <DirectionQaSlide direction="documentary" index={4} seed="tr-5" />
+          </TransitionSeries.Sequence>
+        </TransitionSeries>
+      </AbsoluteFill>
+    );
+  }
 
   if (mode === "showcase") {
     const showStat = frame >= 180;
