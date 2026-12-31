@@ -1,0 +1,19 @@
+{
+  "duration": 9.6,
+  "fps": 30,
+  "bgm": "bgm-calm",
+  "voiceover": null,
+  "fadeOutSec": 0.75,
+  "sfxIntensity": "subtle",
+  "envelopes": [
+    { "startSec": 2.3, "endSec": 4.833, "gainDb": -4.0, "rampSec": 0.3, "profile": "tension-dip" }
+  ],
+  "sfx": [
+    { "t": 0.3333, "frame": 10, "type": "riser", "gain": 0.56, "label": "cinema-open-riser" },
+    { "t": 2.3, "frame": 69, "type": "whoosh", "gain": 0.62, "label": "transition:cin-open->cin-narrative" },
+    { "t": 4.5333, "frame": 136, "type": "whoosh", "gain": 0.65, "label": "transition:cin-narrative->cin-pillars" },
+    { "t": 5.2667, "frame": 158, "type": "pop", "gain": 0.58, "label": "pillars-enter" },
+    { "t": 7.1, "frame": 213, "type": "whoosh", "gain": 0.62, "label": "transition:cin-pillars->cin-outro" },
+    { "t": 7.5667, "frame": 227, "type": "hit", "gain": 0.68, "label": "outro-resolve" }
+  ]
+}

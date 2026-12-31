@@ -1,6 +1,8 @@
-# KAYAN Remotion System — دستور استوديو كيان الرسمي (`v3.0 Motion, Transitions & Creative Directions`)
+# KAYAN Remotion System — دستور استوديو كيان الرسمي (`v3.0 Creative Production Engine — RELEASE LOCKED`)
 
 الدليل الإلزامي المعتمد لأي وكيل أو مطوّر يعمل على إنتاج فيديوهات فريق **كيان (`KAYAN.DEV`)** داخل **`D:\V\kayan-remotion\`** باستخدام **Remotion v4 (React + TypeScript + Tailwind CSS v4)** مع توافق كامل مع الرندر السحابي على **Linux CPU** (بدون Three.js أو WebGL أو اعتماد على GPU).
+
+> **حالة الإصدار:** **`v3.0 Creative Production Engine` مكتمل ومقفول** (`P0–P6` + `5 Creative Benchmarks` متحققة بالكامل عبر `npm run qa` وفحص الصوت واللقطات الثابتة).
 
 ---
 
@@ -184,3 +186,19 @@
 | 12 | التفاعل الحي (`BoundingBoxSelect` + `FannedCards3D` + `CommentCtaBox`) | `src/components/` | ريلز التفاعل وصيد التعليقات بمؤشر ماوس SVG وبطاقات 3D وكتابة متصلة |
 
 - **شريط التقدم المرافق:** `src/components/ProgressBar.tsx` (`3px` يتكيّف تلقائياً مع `dark` و`light`).
+
+---
+
+## 9. مجموعة المراجع الإبداعية الخمسة (`v3.0 Creative Benchmarks`)
+
+خمسة نماذج مرجعية مستقلة داخل `src/compositions/benchmarks/` ومُسجّلة في `src/Root.tsx`، يبرهن كل منها على توجه إبداعي وهيكلة مشاهد وحركة وانتقالات ومزج صوتي مختلف تماماً (`<= -1.0 dBTP`، صفر إطارات سوداء):
+
+| # | المعرّف (`CompositionId`) | التوجه الإبداعي (`direction`) | البنية والانتقالات | أمر التشغيل السريع (`fast`) / النهائي (`final`) |
+| --- | --- | --- | --- | --- |
+| 1 | `BenchmarkTechAd` | `bold-advertising` | `KineticStatement` → `BeforeAfter` (wipe) → `OutroBrand` (`smartWhip`, `panelSlide`) | `npm run produce -- BenchmarkTechAd --slug bench-tech-ad --profile fast --render --inspect` |
+| 2 | `BenchmarkEduExplainer` | `futuristic-tech` | `HookKinetic` → `ArchitectureFlow` (`showDataFlow`) → `CodeLive` + كابشن `alignCaptionsFromWords` (`clipWipe`, `scalePush`) | `npm run produce -- BenchmarkEduExplainer --slug bench-edu-explainer --profile fast --render --inspect` |
+| 3 | `BenchmarkProductShowcase` | `premium-light` → `cinematic-dark` | `BrandReveal` → `VisualShowcase` (`phone` + `highlights`) → `OutroBrand` (`scalePush`, `contrastFlip`) | `npm run produce -- BenchmarkProductShowcase --slug bench-product-showcase --profile fast --render --inspect` |
+| 4 | `BenchmarkDataStory` | `editorial-minimal` | `KineticStatement` → `StatChart` (`line`) → `ProcessTimeline` (`clipWipe`, `panelSlide`) | `npm run produce -- BenchmarkDataStory --slug bench-data-story --profile fast --render --inspect` |
+| 5 | `BenchmarkCinematicStory` | `cinematic-dark` → `documentary` → `premium-light` | `BrandReveal` → `KineticStatement` → `ProcessTimeline` → `OutroBrand` (`lightSweep`, `contrastFlip`, `bgm-calm`) | `npm run produce -- BenchmarkCinematicStory --slug bench-cinematic-story --profile fast --render --inspect` |
+
+> استبدل `--profile fast` بـ `--profile final` لإخراج نسخة النشر الكاملة بدقة `1080×1920` مع صورة الغلاف وتقرير الإنتاج الكامل `inspect/<slug>-report.json`.

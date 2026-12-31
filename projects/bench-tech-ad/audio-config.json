@@ -1,0 +1,20 @@
+{
+  "duration": 8.2,
+  "fps": 30,
+  "bgm": "bgm-fast",
+  "voiceover": null,
+  "fadeOutSec": 0.55,
+  "sfxIntensity": "punchy",
+  "envelopes": [
+    { "startSec": 0.0, "endSec": 2.733, "gainDb": 1.0, "rampSec": 0.2, "profile": "impact-hit" },
+    { "startSec": 5.667, "endSec": 8.2, "gainDb": 1.0, "rampSec": 0.2, "profile": "impact-hit" }
+  ],
+  "sfx": [
+    { "t": 0.1333, "frame": 4, "type": "hit", "gain": 0.8, "label": "ad-hook-impact" },
+    { "t": 2.4667, "frame": 74, "type": "whoosh", "gain": 0.78, "label": "transition:ad-hook->ad-transform" },
+    { "t": 3.2, "frame": 96, "type": "riser", "gain": 0.65, "label": "wipe-start" },
+    { "t": 4.5333, "frame": 136, "type": "success", "gain": 0.82, "label": "delta-badge" },
+    { "t": 5.6667, "frame": 170, "type": "whoosh", "gain": 0.74, "label": "transition:ad-transform->ad-outro" },
+    { "t": 6.0667, "frame": 182, "type": "hit", "gain": 0.84, "label": "outro-hit" }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "duration": 8.867,
+  "fps": 30,
+  "bgm": "bgm-calm",
+  "voiceover": null,
+  "fadeOutSec": 0.65,
+  "sfxIntensity": "subtle",
+  "envelopes": [
+    { "startSec": 0.0, "endSec": 2.6, "gainDb": -3.0, "rampSec": 0.25, "profile": "tension-dip" }
+  ],
+  "sfx": [
+    { "t": 0.2, "frame": 6, "type": "pop", "gain": 0.58, "label": "editorial-statement" },
+    { "t": 2.3333, "frame": 70, "type": "whoosh", "gain": 0.62, "label": "transition:data-statement->data-trend" },
+    { "t": 3.8667, "frame": 116, "type": "success", "gain": 0.72, "label": "q4-peak" },
+    { "t": 5.6, "frame": 168, "type": "whoosh", "gain": 0.64, "label": "transition:data-trend->data-process" },
+    { "t": 6.2667, "frame": 188, "type": "click", "gain": 0.56, "label": "timeline-step" },
+    { "t": 7.4667, "frame": 224, "type": "pop", "gain": 0.64, "label": "timeline-complete" }
+  ]
+}

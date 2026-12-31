@@ -1,0 +1,20 @@
+{
+  "duration": 9.067,
+  "fps": 30,
+  "bgm": "bgm-dark",
+  "voiceover": null,
+  "fadeOutSec": 0.6,
+  "sfxIntensity": "subtle",
+  "envelopes": [
+    { "startSec": 2.6, "endSec": 6.133, "gainDb": -3.5, "rampSec": 0.25, "profile": "tension-dip" }
+  ],
+  "sfx": [
+    { "t": 0.2, "frame": 6, "type": "pop", "gain": 0.65, "label": "hook-badge" },
+    { "t": 2.6, "frame": 78, "type": "whoosh", "gain": 0.65, "label": "transition:edu-hook->edu-arch" },
+    { "t": 3.1333, "frame": 94, "type": "click", "gain": 0.6, "label": "arch-node-1" },
+    { "t": 4.0, "frame": 120, "type": "click", "gain": 0.62, "label": "arch-node-2" },
+    { "t": 5.8667, "frame": 176, "type": "whoosh", "gain": 0.68, "label": "transition:edu-arch->edu-code" },
+    { "t": 6.6, "frame": 198, "type": "click", "gain": 0.58, "label": "code-typing" },
+    { "t": 7.8667, "frame": 236, "type": "success", "gain": 0.78, "label": "terminal-pass" }
+  ]
+}

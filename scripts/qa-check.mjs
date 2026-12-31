@@ -179,27 +179,41 @@ console.log("\n=== KAYAN REMOTION STUDIO — AUTOMATED QA CHECK ===");
   }
 }
 
-// 4. Composition TransitionSeries Invariant Sanity Check
+// 4. Composition TransitionSeries Invariant Sanity Check (recursive across src/compositions/)
 {
   const compDir = path.join(STUDIO_ROOT, "src", "compositions");
-  const files = fs.readdirSync(compDir).filter((f) => f.endsWith(".tsx"));
+  const files = [];
+  function walkComps(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkComps(full);
+      else if (entry.name.endsWith(".tsx")) files.push(full);
+    }
+  }
+  walkComps(compDir);
   const checked = [];
   const invariantErrors = [];
 
-  for (const file of files) {
-    const src = fs.readFileSync(path.join(compDir, file), "utf8");
+  for (const fullPath of files) {
+    const file = path.basename(fullPath);
+    const src = fs.readFileSync(fullPath, "utf8");
 
     // Pattern A: `defineTimeline({ ... scenes: [...], transitions: [...] })`
     if (src.includes("defineTimeline(")) {
-      const durMatches = [...src.matchAll(/durationFrames:\s*(\d+)/g)].map((m) => Number(m[1]));
-      const transMatch = src.match(/transitions:\s*\[([^\]]+)\]/);
-      if (durMatches.length > 0 && transMatch) {
-        const transNums = [...transMatch[1].matchAll(/\b(\d+)\b/g)].map((m) => Number(m[1]));
-        const sceneDurs = durMatches.slice(0, transNums.length + 1);
+      const scenesBlock = src.match(/scenes:\s*\[([\s\S]*?)\]/);
+      const transBlock = src.match(/transitions:\s*\[([\s\S]*?)\]/);
+      if (scenesBlock && transBlock) {
+        const sceneDurs = [...scenesBlock[1].matchAll(/durationFrames:\s*(\d+)/g)].map((m) =>
+          Number(m[1])
+        );
+        const transDurs = transBlock[1].includes("durationFrames:")
+          ? [...transBlock[1].matchAll(/durationFrames:\s*(\d+)/g)].map((m) => Number(m[1]))
+          : [...transBlock[1].matchAll(/\b(\d+)\b/g)].map((m) => Number(m[1]));
+
         const total =
-          sceneDurs.reduce((a, b) => a + b, 0) - transNums.reduce((a, b) => a + b, 0);
-        if (total <= 0) {
-          invariantErrors.push(`${file}: invalid timeline totalFrames (${total})`);
+          sceneDurs.reduce((a, b) => a + b, 0) - transDurs.reduce((a, b) => a + b, 0);
+        if (sceneDurs.length === 0 || transDurs.length !== Math.max(0, sceneDurs.length - 1) || total <= 0) {
+          invariantErrors.push(`${file}: invalid defineTimeline scenes/transitions (${sceneDurs.length} scenes, ${transDurs.length} transitions, total=${total})`);
         } else {
           checked.push(`${file}=${total}f`);
         }

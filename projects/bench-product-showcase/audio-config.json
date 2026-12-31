@@ -1,0 +1,19 @@
+{
+  "duration": 8.533,
+  "fps": 30,
+  "bgm": "bgm-fast",
+  "voiceover": null,
+  "fadeOutSec": 0.55,
+  "sfxIntensity": "standard",
+  "envelopes": [
+    { "startSec": 5.667, "endSec": 8.533, "gainDb": 1.0, "rampSec": 0.22, "profile": "impact-hit" }
+  ],
+  "sfx": [
+    { "t": 0.2, "frame": 6, "type": "pop", "gain": 0.68, "label": "brand-reveal" },
+    { "t": 2.4333, "frame": 73, "type": "whoosh", "gain": 0.7, "label": "transition:prod-brand->prod-phone" },
+    { "t": 3.1667, "frame": 95, "type": "pop", "gain": 0.65, "label": "phone-enter" },
+    { "t": 3.8333, "frame": 115, "type": "success", "gain": 0.72, "label": "highlights-lock" },
+    { "t": 5.6667, "frame": 170, "type": "whoosh", "gain": 0.74, "label": "transition:prod-phone->prod-outro" },
+    { "t": 6.0667, "frame": 182, "type": "hit", "gain": 0.78, "label": "outro-impact" }
+  ]
+}
